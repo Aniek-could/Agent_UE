@@ -630,6 +630,34 @@
       color: #9eb3b6;
       font-size: 10px;
     }
+    .data-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(130, 176, 184, .14);
+    }
+    .data-actions .small-button {
+      padding: 8px 10px;
+    }
+    .data-hint {
+      margin: 8px 0 0;
+      color: var(--muted-2);
+      font-size: 9px;
+      line-height: 1.55;
+    }
+    .file-input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
     .save-state {
       color: #739096;
       font-size: 10px;
@@ -1416,7 +1444,7 @@
 
         <footer class="footer-note">
           <span><b>最终验收</b> · Agent 能读取 LAN FPS 状态 · 自动跑联机测试 · 受控修改并验证回滚</span>
-          <span>进度与日记保存在本机浏览器</span>
+          <span>进度与日记保存在本机浏览器，可导出为 JSON 备份</span>
         </footer>
       </main>
 
@@ -1463,6 +1491,12 @@
             </div>
             <div class="completed-chips" id="completedChips"></div>
           </div>
+          <div class="data-actions">
+            <button class="small-button" id="exportData" type="button">导出完整数据</button>
+            <button class="small-button" id="importData" type="button">导入数据</button>
+          </div>
+          <input class="file-input" id="importDataFile" type="file" accept=".json,application/json">
+          <p class="data-hint">导出后把 JSON 文件放入本项目并提交，Git push 才能保存这些网页数据。</p>
         </section>
       </aside>
     </div>
@@ -2293,6 +2327,107 @@
       saveState.textContent = message;
     }
 
+    function createBackup() {
+      saveNoteNow();
+      return {
+        schema: "ue-agent-bridge-backup",
+        schemaVersion: 1,
+        exportedAt: new Date().toISOString(),
+        progress,
+        calendarLog
+      };
+    }
+
+    async function exportData() {
+      const backup = createBackup();
+      const content = JSON.stringify(backup, null, 2);
+      const fileName = "ue-agent-bridge-data.json";
+
+      if ("showSaveFilePicker" in window) {
+        try {
+          const handle = await window.showSaveFilePicker({
+            suggestedName: fileName,
+            types: [{
+              description: "UE Agent Bridge 数据",
+              accept: { "application/json": [".json"] }
+            }]
+          });
+          const writable = await handle.createWritable();
+          await writable.write(content);
+          await writable.close();
+          showSaveState("数据文件已保存");
+          return;
+        } catch (error) {
+          if (error?.name === "AbortError") {
+            showSaveState("已取消导出");
+            return;
+          }
+        }
+      }
+
+      const blob = new Blob([content], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showSaveState("数据文件已下载");
+    }
+
+    function normalizeBackup(backup) {
+      if (!backup || backup.schema !== "ue-agent-bridge-backup") {
+        throw new Error("不是有效的 UE Agent Bridge 数据文件");
+      }
+      if (!backup.progress || typeof backup.progress !== "object" ||
+          !backup.calendarLog || typeof backup.calendarLog !== "object") {
+        throw new Error("备份缺少学习进度或日历数据");
+      }
+
+      const nextProgress = {};
+      Object.entries(backup.progress).forEach(([id, checked]) => {
+        const targetId = progressMigration[id] || id;
+        if (checked && lessonIndex.has(targetId)) nextProgress[targetId] = true;
+      });
+
+      const nextCalendarLog = {};
+      Object.entries(backup.calendarLog).forEach(([dateKey, log]) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dateKey) || !log || typeof log !== "object") return;
+        const note = typeof log.note === "string" ? log.note : "";
+        const completed = [...new Set((Array.isArray(log.completed) ? log.completed : [])
+          .map((id) => progressMigration[id] || id)
+          .filter((id) => lessonIndex.has(id)))];
+        if (note.trim() || completed.length) nextCalendarLog[dateKey] = { note, completed };
+      });
+
+      return { progress: nextProgress, calendarLog: nextCalendarLog };
+    }
+
+    async function importData(file) {
+      try {
+        const restored = normalizeBackup(JSON.parse(await file.text()));
+        const confirmed = window.confirm("导入会用备份替换当前浏览器中的学习进度和日记，是否继续？");
+        if (!confirmed) {
+          showSaveState("已取消导入");
+          return;
+        }
+        progress = restored.progress;
+        calendarLog = restored.calendarLog;
+        saveJSON(PROGRESS_KEY, progress);
+        saveJSON(CALENDAR_KEY, calendarLog);
+        renderModuleGrid();
+        updateDashboardStats();
+        renderCalendar();
+        renderDayDetails();
+        if (currentModuleId) openModule(currentModuleId, false);
+        showSaveState("数据已导入并保存");
+      } catch (error) {
+        showSaveState(error?.message || "数据文件读取失败");
+      }
+    }
+
     document.getElementById("brandHome").addEventListener("click", showDashboard);
     document.getElementById("resumeLearning").addEventListener("click", () => {
       const next = allLessons.find((lesson) => !progress[lesson.id]) || allLessons[allLessons.length - 1];
@@ -2363,6 +2498,14 @@
       dayNote.value = dayNote.value.trim() ? `${dayNote.value.trim()}\n\n${summary}` : summary;
       saveNoteNow();
       dayNote.focus();
+    });
+    document.getElementById("exportData").addEventListener("click", exportData);
+    const importDataFile = document.getElementById("importDataFile");
+    document.getElementById("importData").addEventListener("click", () => importDataFile.click());
+    importDataFile.addEventListener("change", async () => {
+      const [file] = importDataFile.files;
+      if (file) await importData(file);
+      importDataFile.value = "";
     });
     window.addEventListener("popstate", () => {
       const moduleId = location.hash.slice(1);
