@@ -1,0 +1,2382 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>UE Agent Bridge · 学习路线与日历</title>
+  <style>
+    :root {
+      --bg: #071018;
+      --bg-deep: #040a10;
+      --panel: rgba(13, 28, 40, .84);
+      --panel-solid: #0d1c28;
+      --panel-2: rgba(17, 37, 50, .78);
+      --line: rgba(132, 177, 186, .17);
+      --line-strong: rgba(132, 177, 186, .28);
+      --text: #edf5f2;
+      --muted: #8ca4a9;
+      --muted-2: #657d83;
+      --orange: #ff9f52;
+      --cyan: #5fd3df;
+      --green: #91d59f;
+      --violet: #b8a3ff;
+      --danger: #ff7d7d;
+      --shadow: 0 24px 70px rgba(0, 0, 0, .28);
+      --radius: 20px;
+      --font: "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { min-width: 320px; background: var(--bg-deep); }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--text);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      background:
+        radial-gradient(circle at 9% 9%, rgba(255, 159, 82, .13), transparent 26rem),
+        radial-gradient(circle at 91% 16%, rgba(95, 211, 223, .10), transparent 30rem),
+        radial-gradient(circle at 50% 100%, rgba(145, 213, 159, .075), transparent 35rem),
+        linear-gradient(145deg, #050b11 0%, #07121b 54%, #08131d 100%);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: .42;
+      background-image:
+        linear-gradient(rgba(141, 189, 198, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(141, 189, 198, .035) 1px, transparent 1px);
+      background-size: 38px 38px;
+      mask-image: linear-gradient(to bottom, #000, transparent 92%);
+    }
+    button, input, textarea { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button { color: inherit; }
+    a { color: inherit; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; }
+
+    .app {
+      position: relative;
+      z-index: 1;
+      width: min(1680px, calc(100% - 40px));
+      margin: 0 auto;
+      padding: 18px 0 48px;
+    }
+    .topbar {
+      position: sticky;
+      z-index: 20;
+      top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 68px;
+      margin-bottom: 38px;
+      padding: 11px 14px 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(8, 19, 28, .84);
+      box-shadow: 0 16px 50px rgba(0, 0, 0, .22);
+      backdrop-filter: blur(18px);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+      text-align: left;
+    }
+    .brand-mark {
+      display: grid;
+      width: 46px;
+      height: 46px;
+      place-items: center;
+      border-radius: 13px;
+      color: #071118;
+      background: linear-gradient(135deg, #ffb66f, var(--orange));
+      box-shadow: 0 8px 24px rgba(255, 159, 82, .24);
+      font: 800 16px/1 "Segoe UI", sans-serif;
+      letter-spacing: -.5px;
+    }
+    .brand-copy strong {
+      display: block;
+      font-size: 15px;
+      letter-spacing: .8px;
+    }
+    .brand-copy span {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted-2);
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .overall-pill {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(13, 30, 41, .7);
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .overall-pill strong {
+      color: var(--text);
+      font: 700 15px/1 "Segoe UI", sans-serif;
+    }
+    .ghost-button, .primary-button, .small-button, .calendar-nav button {
+      border: 1px solid var(--line-strong);
+      border-radius: 11px;
+      background: rgba(20, 41, 54, .72);
+      cursor: pointer;
+      transition: transform .16s ease, border-color .16s ease, background .16s ease;
+    }
+    .ghost-button:hover, .small-button:hover, .calendar-nav button:hover {
+      border-color: rgba(255, 182, 111, .58);
+      background: rgba(34, 55, 65, .82);
+      transform: translateY(-1px);
+    }
+    .ghost-button { padding: 11px 15px; font-size: 13px; }
+    .primary-button {
+      padding: 13px 18px;
+      border-color: rgba(255, 182, 111, .42);
+      color: #071018;
+      background: linear-gradient(135deg, #ffb66f, #ff9845);
+      box-shadow: 0 10px 30px rgba(255, 159, 82, .2);
+      font-weight: 800;
+    }
+    .primary-button:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 13px 34px rgba(255, 159, 82, .28);
+    }
+
+    .dashboard-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 392px;
+      gap: 26px;
+      align-items: start;
+    }
+    .dashboard-main { min-width: 0; }
+    .hero {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 250px;
+      gap: 28px;
+      align-items: center;
+      min-height: 290px;
+      margin-bottom: 24px;
+      padding: 42px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      background:
+        linear-gradient(125deg, rgba(19, 42, 55, .94), rgba(9, 23, 33, .9)),
+        var(--panel);
+      box-shadow: var(--shadow);
+    }
+    .hero::before {
+      content: "";
+      position: absolute;
+      top: -150px;
+      right: 60px;
+      width: 470px;
+      height: 470px;
+      border: 1px solid rgba(95, 211, 223, .10);
+      border-radius: 50%;
+      box-shadow: 0 0 0 52px rgba(95, 211, 223, .025), 0 0 0 105px rgba(95, 211, 223, .018);
+    }
+    .hero::after {
+      content: "AGENT / UE";
+      position: absolute;
+      right: 29px;
+      bottom: -8px;
+      color: rgba(217, 238, 238, .028);
+      font: 800 92px/1 "Segoe UI", sans-serif;
+      letter-spacing: -7px;
+      white-space: nowrap;
+    }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 15px;
+      color: #9bb2b7;
+      font: 700 12px/1.2 "Segoe UI", sans-serif;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 35px;
+      height: 2px;
+      background: var(--orange);
+      box-shadow: 0 0 16px rgba(255, 159, 82, .65);
+    }
+    h1, h2, h3, p { margin-top: 0; }
+    .hero h1 {
+      max-width: 760px;
+      margin-bottom: 16px;
+      font: 750 clamp(38px, 4.4vw, 68px)/.98 "Segoe UI", var(--font);
+      letter-spacing: -2.8px;
+    }
+    .hero h1 span { color: var(--orange); }
+    .hero-text {
+      max-width: 720px;
+      margin-bottom: 0;
+      color: #a7bdc1;
+      font-size: 16px;
+      line-height: 1.8;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 11px;
+      margin-top: 25px;
+    }
+    .hero-actions .ghost-button { color: #c8d9da; }
+    .progress-orbit {
+      --progress: 0deg;
+      position: relative;
+      display: grid;
+      width: 188px;
+      height: 188px;
+      margin-inline: auto;
+      place-items: center;
+      border-radius: 50%;
+      background: conic-gradient(var(--orange) var(--progress), rgba(137, 178, 185, .12) 0);
+      box-shadow: 0 0 46px rgba(255, 159, 82, .11);
+    }
+    .progress-orbit::before {
+      content: "";
+      position: absolute;
+      inset: 12px;
+      border: 1px solid rgba(142, 183, 190, .12);
+      border-radius: 50%;
+      background: #0b1a25;
+      box-shadow: inset 0 0 40px rgba(0, 0, 0, .22);
+    }
+    .orbit-copy {
+      position: relative;
+      text-align: center;
+    }
+    .orbit-copy strong {
+      display: block;
+      font: 750 42px/1 "Segoe UI", sans-serif;
+      letter-spacing: -2px;
+    }
+    .orbit-copy span {
+      display: block;
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 1.3px;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 30px;
+    }
+    .stat {
+      padding: 18px 19px;
+      border: 1px solid var(--line);
+      border-radius: 17px;
+      background: rgba(11, 26, 37, .72);
+    }
+    .stat-label {
+      color: var(--muted-2);
+      font-size: 11px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+    .stat strong {
+      display: block;
+      margin: 7px 0 3px;
+      font: 750 27px/1.1 "Segoe UI", sans-serif;
+    }
+    .stat span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .section-heading {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 14px;
+    }
+    .section-heading h2 {
+      margin-bottom: 5px;
+      font-size: 25px;
+      letter-spacing: -.4px;
+    }
+    .section-heading p {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .section-heading .section-note {
+      color: var(--muted-2);
+      font: 600 11px/1.3 "Segoe UI", sans-serif;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .module-card {
+      --accent: var(--orange);
+      position: relative;
+      display: flex;
+      min-height: 272px;
+      flex-direction: column;
+      padding: 23px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background:
+        linear-gradient(145deg, rgba(18, 39, 51, .9), rgba(9, 23, 33, .8));
+      box-shadow: 0 12px 34px rgba(0, 0, 0, .12);
+      cursor: pointer;
+      text-align: left;
+      transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+    }
+    .module-card::before {
+      content: "";
+      position: absolute;
+      top: 21px;
+      left: 0;
+      width: 3px;
+      height: 43px;
+      border-radius: 0 3px 3px 0;
+      background: var(--accent);
+      box-shadow: 0 0 17px color-mix(in srgb, var(--accent), transparent 45%);
+    }
+    .module-card::after {
+      content: "";
+      position: absolute;
+      right: -48px;
+      bottom: -67px;
+      width: 150px;
+      height: 150px;
+      border: 1px solid color-mix(in srgb, var(--accent), transparent 86%);
+      border-radius: 50%;
+    }
+    .module-card:hover {
+      z-index: 1;
+      border-color: color-mix(in srgb, var(--accent), transparent 55%);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, .25);
+      transform: translateY(-4px);
+    }
+    .module-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 21px;
+    }
+    .module-icon {
+      display: grid;
+      width: 43px;
+      height: 43px;
+      place-items: center;
+      border: 1px solid color-mix(in srgb, var(--accent), transparent 66%);
+      border-radius: 12px;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent), transparent 91%);
+      font: 800 11px/1 "Segoe UI", sans-serif;
+      letter-spacing: .4px;
+    }
+    .module-meta {
+      color: var(--muted-2);
+      font: 600 10px/1.3 "Segoe UI", sans-serif;
+      letter-spacing: 1.2px;
+      text-align: right;
+      text-transform: uppercase;
+    }
+    .module-card h3 {
+      margin-bottom: 9px;
+      font-size: 22px;
+      letter-spacing: -.35px;
+    }
+    .module-card .module-desc {
+      display: -webkit-box;
+      margin-bottom: 15px;
+      overflow: hidden;
+      color: #91a9ad;
+      font-size: 13px;
+      line-height: 1.65;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: auto;
+    }
+    .tag {
+      padding: 5px 8px;
+      border: 1px solid rgba(142, 180, 187, .14);
+      border-radius: 99px;
+      color: #829ba0;
+      background: rgba(8, 20, 28, .4);
+      font-size: 10px;
+      letter-spacing: .3px;
+    }
+    .module-progress {
+      margin-top: 18px;
+    }
+    .module-progress-copy {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      color: var(--muted-2);
+      font: 600 10px/1 "Segoe UI", var(--font);
+      letter-spacing: .6px;
+    }
+    .module-progress-copy b { color: var(--accent); font-size: 11px; }
+    .module-progress-track {
+      height: 4px;
+      overflow: hidden;
+      border-radius: 99px;
+      background: rgba(143, 180, 187, .1);
+    }
+    .module-progress-track span {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--accent);
+      box-shadow: 0 0 12px color-mix(in srgb, var(--accent), transparent 55%);
+      transition: width .25s ease;
+    }
+
+    .calendar-panel {
+      position: sticky;
+      top: 94px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background:
+        linear-gradient(160deg, rgba(18, 38, 50, .93), rgba(8, 22, 31, .92));
+      box-shadow: var(--shadow);
+    }
+    .calendar-head {
+      padding: 23px 22px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .calendar-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .calendar-title-row h2 {
+      margin: 0;
+      font-size: 20px;
+      letter-spacing: .2px;
+    }
+    .calendar-title-row span {
+      color: var(--muted-2);
+      font: 600 10px/1 "Segoe UI", sans-serif;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+    }
+    .calendar-monthbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 19px;
+    }
+    .calendar-monthbar strong {
+      font: 700 16px/1 "Segoe UI", var(--font);
+      letter-spacing: .2px;
+    }
+    .calendar-nav {
+      display: flex;
+      gap: 6px;
+    }
+    .calendar-nav button {
+      display: grid;
+      width: 31px;
+      height: 31px;
+      padding: 0;
+      place-items: center;
+      color: #a9bec1;
+      font-size: 16px;
+    }
+    .calendar-body { padding: 13px 18px 20px; }
+    .weekdays, .calendar-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+    }
+    .weekdays span {
+      padding: 8px 0 9px;
+      color: #617980;
+      font-size: 10px;
+      text-align: center;
+    }
+    .calendar-day {
+      position: relative;
+      display: grid;
+      height: 38px;
+      padding: 0;
+      place-items: center;
+      border: 0;
+      border-radius: 10px;
+      color: #a6babc;
+      background: transparent;
+      cursor: pointer;
+      font: 600 12px/1 "Segoe UI", var(--font);
+      transition: background .15s ease, color .15s ease, transform .15s ease;
+    }
+    .calendar-day:hover {
+      color: var(--text);
+      background: rgba(126, 177, 185, .09);
+      transform: translateY(-1px);
+    }
+    .calendar-day.is-today {
+      box-shadow: inset 0 0 0 1px rgba(255, 159, 82, .38);
+      color: #ffc188;
+    }
+    .calendar-day.is-selected {
+      color: #071018;
+      background: linear-gradient(135deg, #ffb66f, var(--orange));
+      box-shadow: 0 7px 20px rgba(255, 159, 82, .2);
+    }
+    .calendar-day.has-log::after {
+      content: "";
+      position: absolute;
+      bottom: 4px;
+      width: 3px;
+      height: 3px;
+      border-radius: 50%;
+      background: var(--cyan);
+    }
+    .calendar-day.is-selected.has-log::after { background: #071018; }
+    .calendar-blank { height: 38px; }
+    .day-editor {
+      margin: 0 18px 18px;
+      padding: 17px;
+      border: 1px solid rgba(130, 176, 184, .15);
+      border-radius: 16px;
+      background: rgba(7, 19, 27, .5);
+    }
+    .day-editor-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 11px;
+    }
+    .day-editor-head strong {
+      font-size: 13px;
+      letter-spacing: .3px;
+    }
+    .day-editor-head span {
+      color: var(--muted-2);
+      font-size: 10px;
+    }
+    .day-note {
+      width: 100%;
+      min-height: 112px;
+      resize: vertical;
+      padding: 12px 13px;
+      border: 1px solid rgba(128, 170, 178, .18);
+      border-radius: 12px;
+      outline: none;
+      color: #dce9e7;
+      background: rgba(5, 14, 21, .72);
+      font-size: 12px;
+      line-height: 1.7;
+      transition: border-color .16s ease, box-shadow .16s ease;
+    }
+    .day-note:focus {
+      border-color: rgba(255, 159, 82, .5);
+      box-shadow: 0 0 0 3px rgba(255, 159, 82, .07);
+    }
+    .day-note::placeholder { color: #50676e; }
+    .day-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 9px;
+    }
+    .small-button {
+      padding: 7px 9px;
+      color: #9eb3b6;
+      font-size: 10px;
+    }
+    .save-state {
+      color: #739096;
+      font-size: 10px;
+      text-align: right;
+    }
+    .day-completed {
+      margin-top: 13px;
+      padding-top: 13px;
+      border-top: 1px solid rgba(128, 170, 178, .11);
+    }
+    .day-completed-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      color: #718a90;
+      font-size: 10px;
+    }
+    .completed-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .completed-chip {
+      padding: 5px 7px;
+      border: 1px solid rgba(145, 213, 159, .17);
+      border-radius: 7px;
+      color: #a9cdb0;
+      background: rgba(145, 213, 159, .055);
+      font-size: 9px;
+      line-height: 1.35;
+    }
+    .empty-day {
+      color: #597077;
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    .module-view {
+      animation: enter .24s ease both;
+    }
+    @keyframes enter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .back-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      padding: 9px 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      color: #a9bec1;
+      background: rgba(10, 24, 34, .62);
+      cursor: pointer;
+      font-size: 12px;
+    }
+    .back-button:hover { border-color: var(--line-strong); color: var(--text); }
+    .module-hero {
+      --accent: var(--orange);
+      position: relative;
+      margin-bottom: 20px;
+      padding: 32px 34px;
+      overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--accent), transparent 75%);
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 88% 12%, color-mix(in srgb, var(--accent), transparent 82%), transparent 16rem),
+        linear-gradient(135deg, rgba(17, 38, 50, .94), rgba(8, 22, 31, .88));
+      box-shadow: var(--shadow);
+    }
+    .module-hero::after {
+      content: attr(data-index);
+      position: absolute;
+      right: 24px;
+      bottom: -34px;
+      color: color-mix(in srgb, var(--accent), transparent 95%);
+      font: 800 150px/1 "Segoe UI", sans-serif;
+      letter-spacing: -10px;
+    }
+    .module-hero .eyebrow::before { background: var(--accent); }
+    .module-hero h1 {
+      margin-bottom: 12px;
+      font-size: clamp(34px, 4vw, 54px);
+      letter-spacing: -2px;
+    }
+    .module-hero p {
+      max-width: 760px;
+      margin-bottom: 0;
+      color: #9db3b7;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+    .module-summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 20px;
+    }
+    .summary-pill {
+      padding: 7px 10px;
+      border: 1px solid rgba(137, 178, 185, .14);
+      border-radius: 99px;
+      color: #839da2;
+      background: rgba(5, 15, 22, .38);
+      font-size: 10px;
+    }
+    .summary-pill strong { color: var(--text); }
+    .learning-groups {
+      display: grid;
+      gap: 16px;
+    }
+    .lesson-group {
+      padding: 22px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(10, 25, 35, .74);
+      box-shadow: 0 14px 38px rgba(0, 0, 0, .1);
+    }
+    .group-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 13px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(134, 176, 184, .11);
+    }
+    .group-head h2 {
+      margin-bottom: 5px;
+      font-size: 18px;
+    }
+    .group-head p {
+      margin-bottom: 0;
+      color: var(--muted-2);
+      font-size: 11px;
+      line-height: 1.5;
+    }
+    .group-count {
+      flex: none;
+      padding: 5px 8px;
+      border: 1px solid rgba(134, 176, 184, .12);
+      border-radius: 99px;
+      color: var(--muted-2);
+      font: 600 9px/1 "Segoe UI", sans-serif;
+      letter-spacing: .6px;
+      text-transform: uppercase;
+    }
+    .lesson-list { display: grid; gap: 7px; }
+    .lesson-row {
+      display: grid;
+      grid-template-columns: 25px minmax(0, 1fr) auto auto;
+      gap: 11px;
+      align-items: center;
+      min-height: 69px;
+      padding: 10px 11px;
+      border: 1px solid transparent;
+      border-radius: 13px;
+      background: rgba(9, 22, 31, .46);
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+    .lesson-row:hover {
+      border-color: rgba(130, 177, 186, .16);
+      background: rgba(16, 35, 46, .7);
+      transform: translateX(2px);
+    }
+    .lesson-check {
+      position: relative;
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      appearance: none;
+      border: 1.5px solid #58747b;
+      border-radius: 5px;
+      background: rgba(4, 14, 20, .52);
+      cursor: pointer;
+      transition: border-color .16s ease, background .16s ease, transform .16s ease;
+    }
+    .lesson-check::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 6px;
+      width: 5px;
+      height: 9px;
+      border-right: 2px solid #071118;
+      border-bottom: 2px solid #071118;
+      opacity: 0;
+      transform: rotate(42deg) scale(.65);
+      transition: opacity .14s ease, transform .14s ease;
+    }
+    .lesson-check:checked {
+      border-color: var(--orange);
+      background: linear-gradient(135deg, #ffbc7a, var(--orange));
+      box-shadow: 0 0 14px rgba(255, 159, 82, .25);
+      transform: scale(1.03);
+    }
+    .lesson-check:checked::after { opacity: 1; transform: rotate(42deg) scale(1); }
+    .lesson-copy { min-width: 0; }
+    .lesson-copy h3 {
+      margin-bottom: 4px;
+      color: #dce9e7;
+      font-size: 13px;
+      line-height: 1.35;
+      transition: color .16s ease;
+    }
+    .lesson-copy p {
+      margin-bottom: 0;
+      overflow: hidden;
+      color: #6f898f;
+      font-size: 10px;
+      line-height: 1.5;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .lesson-time {
+      padding: 5px 7px;
+      border: 1px solid rgba(129, 175, 183, .12);
+      border-radius: 7px;
+      color: #718b90;
+      background: rgba(4, 13, 20, .28);
+      font: 600 9px/1 "Segoe UI", var(--font);
+      white-space: nowrap;
+    }
+    .resource-link {
+      padding: 6px 8px;
+      border: 1px solid rgba(95, 211, 223, .16);
+      border-radius: 8px;
+      color: #82cbd2;
+      background: rgba(95, 211, 223, .045);
+      font-size: 9px;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .resource-link:hover { border-color: rgba(95, 211, 223, .36); color: #b0edf1; }
+    .resource-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 5px;
+    }
+    .lesson-row.done {
+      border-color: rgba(145, 213, 159, .11);
+      background: rgba(12, 30, 29, .44);
+    }
+    .lesson-row.done .lesson-copy h3 {
+      color: #8da89e;
+      text-decoration: line-through;
+      text-decoration-color: rgba(145, 213, 159, .46);
+    }
+    .module-finish-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-top: 16px;
+      padding: 20px 22px;
+      border: 1px solid rgba(255, 159, 82, .15);
+      border-radius: 18px;
+      background: rgba(255, 159, 82, .045);
+    }
+    .module-finish-card strong {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 14px;
+    }
+    .module-finish-card p {
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    .footer-note {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin-top: 34px;
+      padding: 18px 2px 0;
+      border-top: 1px solid rgba(128, 172, 180, .1);
+      color: #516b71;
+      font-size: 10px;
+      line-height: 1.6;
+    }
+    .footer-note b { color: #7f989d; }
+
+    @media (max-width: 1280px) {
+      .dashboard-layout { grid-template-columns: minmax(0, 1fr) 350px; }
+      .module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 1020px) {
+      .dashboard-layout { grid-template-columns: 1fr; }
+      .calendar-panel { position: relative; top: 0; }
+      .calendar-body { padding-bottom: 18px; }
+      .calendar-days { max-width: 560px; margin: 0 auto; }
+      .weekdays { max-width: 560px; margin: 0 auto; }
+    }
+    @media (max-width: 760px) {
+      .app { width: min(100% - 24px, 720px); padding-top: 10px; }
+      .topbar { top: 8px; min-height: 60px; margin-bottom: 20px; border-radius: 15px; }
+      .brand-mark { width: 40px; height: 40px; }
+      .brand-copy strong { font-size: 13px; }
+      .brand-copy span { display: none; }
+      .overall-pill { display: none; }
+      .ghost-button { padding: 10px 11px; font-size: 11px; }
+      .hero { grid-template-columns: 1fr; min-height: auto; padding: 27px 23px; }
+      .progress-orbit { width: 150px; height: 150px; margin-top: 4px; }
+      .hero h1 { letter-spacing: -1.8px; }
+      .hero-text { font-size: 14px; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+      .module-grid { grid-template-columns: 1fr; }
+      .module-card { min-height: 245px; }
+      .section-heading { align-items: flex-start; }
+      .section-heading .section-note { display: none; }
+      .module-hero { padding: 26px 23px; }
+      .lesson-group { padding: 17px; }
+      .lesson-row { grid-template-columns: 23px minmax(0, 1fr) auto; }
+      .resource-links { grid-column: 2 / -1; justify-content: flex-start; }
+      .lesson-time { grid-column: 3; grid-row: 1; }
+      .group-head { align-items: center; }
+      .footer-note { align-items: flex-start; flex-direction: column; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
+    }
+
+    .research-shell {
+      margin-bottom: 24px;
+      padding: 25px;
+      border: 1px solid rgba(95, 211, 223, .2);
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 92% 0%, rgba(95, 211, 223, .1), transparent 18rem),
+        linear-gradient(145deg, rgba(12, 31, 43, .92), rgba(8, 21, 30, .84));
+      box-shadow: var(--shadow);
+    }
+    .research-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 18px;
+    }
+    .research-head h2 {
+      margin-bottom: 6px;
+      font-size: 24px;
+      letter-spacing: -.35px;
+    }
+    .research-head p {
+      max-width: 760px;
+      margin-bottom: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.75;
+    }
+    .research-date {
+      flex: none;
+      padding: 7px 10px;
+      border: 1px solid rgba(95, 211, 223, .16);
+      border-radius: 99px;
+      color: #81bdc4;
+      background: rgba(95, 211, 223, .045);
+      font: 600 10px/1 "Segoe UI", sans-serif;
+      letter-spacing: .6px;
+    }
+    .company-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .company-card {
+      padding: 15px;
+      border: 1px solid rgba(130, 176, 184, .13);
+      border-radius: 14px;
+      background: rgba(6, 18, 27, .5);
+    }
+    .company-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 7px;
+    }
+    .company-top strong {
+      font-size: 13px;
+    }
+    .company-source {
+      flex: none;
+      padding: 4px 6px;
+      border-radius: 5px;
+      color: #78b9c1;
+      background: rgba(95, 211, 223, .075);
+      font-size: 8px;
+    }
+    .company-role {
+      margin-bottom: 7px;
+      color: #6f8a90;
+      font-size: 9px;
+    }
+    .company-summary {
+      margin-bottom: 11px;
+      color: #9db1b5;
+      font-size: 10px;
+      line-height: 1.65;
+    }
+    .company-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .company-tag {
+      padding: 4px 6px;
+      border: 1px solid rgba(133, 174, 181, .12);
+      border-radius: 6px;
+      color: #758f94;
+      font-size: 8px;
+    }
+    .company-link {
+      display: inline-flex;
+      margin-top: 11px;
+      color: #83cdd4;
+      font-size: 9px;
+      text-decoration: none;
+    }
+    .company-link:hover { color: #b7eef1; }
+    .research-note {
+      margin-top: 14px;
+      padding-top: 13px;
+      border-top: 1px solid rgba(128, 170, 178, .1);
+      color: #60797f;
+      font-size: 9px;
+      line-height: 1.7;
+    }
+    .priority-section {
+      margin-bottom: 26px;
+    }
+    .priority-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .priority-card {
+      position: relative;
+      display: flex;
+      min-height: 190px;
+      flex-direction: column;
+      padding: 17px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      color: inherit;
+      background: rgba(10, 25, 35, .73);
+      cursor: pointer;
+      text-align: left;
+      transition: transform .17s ease, border-color .17s ease;
+    }
+    .priority-card:hover {
+      border-color: rgba(255, 182, 111, .34);
+      transform: translateY(-3px);
+    }
+    .priority-level {
+      width: fit-content;
+      margin-bottom: 16px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      color: #071018;
+      background: var(--orange);
+      font: 800 10px/1 "Segoe UI", sans-serif;
+    }
+    .priority-card[data-level="P1"] .priority-level {
+      color: #071018;
+      background: var(--cyan);
+    }
+    .priority-card[data-level="P2"] .priority-level {
+      color: #071018;
+      background: var(--green);
+    }
+    .priority-card h3 {
+      margin-bottom: 8px;
+      font-size: 15px;
+      line-height: 1.35;
+    }
+    .priority-card p {
+      margin-bottom: 13px;
+      color: #829ba0;
+      font-size: 10px;
+      line-height: 1.6;
+    }
+    .priority-evidence {
+      margin-top: auto;
+      color: #5f787e;
+      font-size: 8px;
+      line-height: 1.5;
+    }
+    .priority-modules {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 12px;
+    }
+    .priority-module {
+      padding: 4px 6px;
+      border: 1px solid rgba(130, 176, 184, .12);
+      border-radius: 5px;
+      color: #6f8c91;
+      font-size: 8px;
+    }
+    .project-baseline {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+      margin-bottom: 26px;
+      padding: 20px;
+      border: 1px solid rgba(145, 213, 159, .16);
+      border-radius: 18px;
+      background: rgba(145, 213, 159, .035);
+    }
+    .project-baseline h3 {
+      margin-bottom: 7px;
+      font-size: 15px;
+    }
+    .project-baseline p {
+      margin-bottom: 0;
+      color: #839d9c;
+      font-size: 10px;
+      line-height: 1.7;
+    }
+    .baseline-items {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .baseline-item {
+      padding: 9px 10px;
+      border: 1px solid rgba(145, 213, 159, .1);
+      border-radius: 9px;
+      color: #809894;
+      background: rgba(7, 20, 27, .42);
+      font-size: 9px;
+      line-height: 1.5;
+    }
+    .baseline-item b {
+      display: block;
+      margin-bottom: 3px;
+      color: #b5cabe;
+      font-size: 10px;
+    }
+    .module-priority {
+      padding: 4px 7px;
+      border-radius: 5px;
+      color: #071018;
+      background: var(--accent);
+      font: 800 9px/1 "Segoe UI", sans-serif;
+    }
+    .project-brief {
+      --accent: var(--orange);
+      margin-bottom: 16px;
+      padding: 23px;
+      border: 1px solid color-mix(in srgb, var(--accent), transparent 76%);
+      border-radius: 20px;
+      background:
+        linear-gradient(135deg, color-mix(in srgb, var(--accent), transparent 94%), rgba(8, 21, 30, .74));
+    }
+    .project-brief-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 16px;
+    }
+    .project-brief-head h2 {
+      margin-bottom: 6px;
+      font-size: 19px;
+    }
+    .project-brief-head p {
+      max-width: 770px;
+      margin-bottom: 0;
+      color: #97acae;
+      font-size: 11px;
+      line-height: 1.75;
+    }
+    .project-open {
+      flex: none;
+      padding: 8px 10px;
+      border: 1px solid color-mix(in srgb, var(--accent), transparent 65%);
+      border-radius: 9px;
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent), transparent 94%);
+      font-size: 9px;
+      text-decoration: none;
+    }
+    .project-paths {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 17px;
+    }
+    .project-path {
+      padding: 5px 7px;
+      border: 1px solid rgba(130, 176, 184, .12);
+      border-radius: 6px;
+      color: #718b90;
+      background: rgba(5, 15, 22, .35);
+      font: 9px/1.35 Consolas, monospace;
+    }
+    .project-columns {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 18px;
+    }
+    .project-columns h3 {
+      margin-bottom: 9px;
+      color: #c8d7d5;
+      font-size: 12px;
+    }
+    .goal-list, .project-steps, .acceptance-list {
+      margin: 0;
+      padding-left: 18px;
+      color: #8ca3a6;
+      font-size: 10px;
+      line-height: 1.75;
+    }
+    .acceptance-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 16px;
+      padding: 0;
+      list-style: none;
+    }
+    .acceptance-list li {
+      padding: 6px 8px;
+      border: 1px solid rgba(145, 213, 159, .13);
+      border-radius: 7px;
+      color: #93b39c;
+      background: rgba(145, 213, 159, .04);
+    }
+    .lesson-links-note {
+      color: #657f84;
+      font-size: 9px;
+    }
+
+    @media (max-width: 1500px) {
+      .priority-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 1280px) {
+      .priority-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .research-shell { padding: 18px; }
+      .research-head { flex-direction: column; }
+      .company-grid { grid-template-columns: 1fr; }
+      .priority-grid { grid-template-columns: 1fr; }
+      .priority-card { min-height: 165px; }
+      .project-baseline { grid-template-columns: 1fr; }
+      .project-columns { grid-template-columns: 1fr; }
+      .project-brief-head { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <button class="brand" id="brandHome" type="button" aria-label="返回学习总览">
+        <span class="brand-mark">UE</span>
+        <span class="brand-copy">
+          <strong>Agent Bridge</strong>
+          <span>Personal Learning OS</span>
+        </span>
+      </button>
+      <div class="top-actions">
+        <div class="overall-pill">
+          <span>总进度</span>
+          <strong id="headerProgress">0 / 63</strong>
+        </div>
+        <button class="ghost-button" id="calendarJump" type="button">学习日历</button>
+      </div>
+    </header>
+
+    <div class="dashboard-layout">
+      <main class="dashboard-main">
+        <section id="dashboardView">
+          <section class="hero">
+            <div>
+              <div class="eyebrow">UE × Agent Bridge · 大厂校招能力地图</div>
+              <h1>先对齐岗位，<br>再学<span>能落地的能力</span></h1>
+              <p class="hero-text">
+                已对照腾讯、完美世界、网易、米哈游、字节跳动、莉莉丝、鹰角与叠纸的公开校招方向和岗位要求。
+                所有学习任务都落到 <strong>E:\Game(UE)\Online-game</strong>：局域网 FPS、Editor 工具链、Agent Bridge、自动联机测试与安全闭环。
+              </p>
+              <div class="hero-actions">
+                <button class="primary-button" id="resumeLearning" type="button">继续下一项</button>
+                <button class="ghost-button" id="openTodayLog" type="button">写今日学习日志</button>
+              </div>
+            </div>
+            <div class="progress-orbit" id="heroRing">
+              <div class="orbit-copy">
+                <strong id="heroPercent">0%</strong>
+                <span id="heroDone">0 / 0 已完成</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="research-shell">
+            <div class="research-head">
+              <div>
+                <h2>大厂岗位信号</h2>
+                <p>重点不是“会一个大模型框架”，而是能把 C++/UE、联机、工具链、自动化与 Agent 工具有效连接，并能对结果做验证和回滚。</p>
+              </div>
+              <span class="research-date" id="researchDate">CHECKED · 2026-11-18</span>
+            </div>
+            <div class="company-grid" id="companyGrid"></div>
+            <div class="research-note">
+              调研口径：腾讯当前“游戏客户端开发”岗位原文、完美世界 UE5 岗位方向，以及网易、米哈游、字节跳动、莉莉丝、鹰角、叠纸校招入口中的客户端与 AI Agent 方向交叉归纳。岗位会随届次变化，投递时以官网原文为准。
+            </div>
+          </section>
+
+          <section class="priority-section">
+            <div class="section-heading">
+              <div>
+                <h2>学习优先级</h2>
+                <p>优先级由“多家公司共同要求 + 当前工程缺口 + 能否形成可演示证据”共同决定。</p>
+              </div>
+              <span class="section-note">P0 → P1 → P2</span>
+            </div>
+            <div class="priority-grid" id="priorityGrid"></div>
+          </section>
+
+          <section class="project-baseline">
+            <div>
+              <h3>Online-game 当前基线</h3>
+              <p>已检测到 UE 5.6 第一人称射击工程、武器/拾取、StateTree AI、MultiplayerShooting 地图，以及基于 LANGameInstance 的 Listen Server + ClientTravel 局域网联机。下一步重点补齐 Server Authority、工具链、Agent Bridge 和自动验证。</p>
+            </div>
+            <div class="baseline-items">
+              <div class="baseline-item"><b>已有</b>Host / Join / Leave 与多客户端入口</div>
+              <div class="baseline-item"><b>已有</b>FPS 武器、拾取、AI 与多人地图</div>
+              <div class="baseline-item"><b>待补</b>复制一致性、Dedicated Server 测试</div>
+              <div class="baseline-item"><b>待补</b>AgentBridge 插件、MCP、审计回滚</div>
+            </div>
+          </section>
+
+          <section class="stats" aria-label="学习统计">
+            <article class="stat">
+              <div class="stat-label">已完成</div>
+              <strong id="statDone">0</strong>
+              <span id="statDoneSub">还没有开始</span>
+            </article>
+            <article class="stat">
+              <div class="stat-label">预计总时长</div>
+              <strong id="statHours">0h</strong>
+              <span id="statLessonCount">0 个可勾选单元</span>
+            </article>
+            <article class="stat">
+              <div class="stat-label">学习日</div>
+              <strong id="statDays">0</strong>
+              <span>自动读取日历记录</span>
+            </article>
+            <article class="stat">
+              <div class="stat-label">连续学习</div>
+              <strong id="statStreak">0 天</strong>
+              <span>从今天开始积累</span>
+            </article>
+          </section>
+
+          <div class="section-heading">
+            <div>
+              <h2>按优先级学习</h2>
+              <p>每个模块都包含学习目标、Online-game 工程落点、实施步骤和验收标准。</p>
+            </div>
+            <span class="section-note" id="moduleCountNote">09 modules</span>
+          </div>
+          <section class="module-grid" id="moduleGrid" aria-label="学习板块"></section>
+        </section>
+
+        <section class="module-view" id="moduleView" hidden></section>
+
+        <footer class="footer-note">
+          <span><b>最终验收</b> · Agent 能读取 LAN FPS 状态 · 自动跑联机测试 · 受控修改并验证回滚</span>
+          <span>进度与日记保存在本机浏览器</span>
+        </footer>
+      </main>
+
+      <aside class="calendar-panel" id="calendarPanel" aria-label="学习日历">
+        <div class="calendar-head">
+          <div class="calendar-title-row">
+            <h2>学习日历</h2>
+            <span>Daily Log</span>
+          </div>
+          <div class="calendar-monthbar">
+            <strong id="calendarMonth">2026 年 11 月</strong>
+            <div class="calendar-nav">
+              <button id="prevMonth" type="button" aria-label="上个月">‹</button>
+              <button id="todayMonth" type="button" aria-label="回到今天">今</button>
+              <button id="nextMonth" type="button" aria-label="下个月">›</button>
+            </div>
+          </div>
+        </div>
+        <div class="calendar-body">
+          <div class="weekdays" aria-hidden="true">
+            <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+          </div>
+          <div class="calendar-days" id="calendarDays"></div>
+        </div>
+        <section class="day-editor">
+          <div class="day-editor-head">
+            <strong id="selectedDateLabel">今天</strong>
+            <span id="selectedDayMinutes">0 分钟</span>
+          </div>
+          <textarea
+            class="day-note"
+            id="dayNote"
+            placeholder="今天学了什么？例如：完成了 Actor 批量生成练习，理解了 FScopedTransaction 的撤销机制……"
+            aria-label="今天的学习记录"
+          ></textarea>
+          <div class="day-actions">
+            <button class="small-button" id="insertCompleted" type="button">写入已完成项</button>
+            <span class="save-state" id="saveState">输入后自动保存</span>
+          </div>
+          <div class="day-completed">
+            <div class="day-completed-title">
+              <span>当日自动勾选记录</span>
+              <span id="selectedDayCount">0 项</span>
+            </div>
+            <div class="completed-chips" id="completedChips"></div>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script src="online-game-learning-data.js"></script>
+  <script>
+    const legacyModules = [
+      {
+        id: "setup",
+        index: "00",
+        label: "SETUP",
+        icon: "UE",
+        accent: "#ff9f52",
+        title: "环境准备",
+        description: "先把 UE5、Visual Studio、Git LFS、Python 与插件工程链路完整跑通。",
+        tags: ["UE5", "Visual Studio", "Git LFS"],
+        groups: [
+          {
+            title: "工程与工具链",
+            description: "目标是编译成功、版本可控，并能稳定复现工作流。",
+            lessons: [
+              { id: "env_compile", title: "UE5 与 Visual Studio 编译链路", minutes: 70, description: "完成 C++ 项目生成、编译、断点与 Editor 启动。", links: [{ label: "UE C++ 官方文档", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/programming-with-cplusplus-in-unreal-engine" }] },
+              { id: "setup_git_lfs", title: "Git、Git LFS 与工程目录", minutes: 50, description: "初始化仓库，处理二进制资源与大文件追踪。", links: [{ label: "Git LFS", url: "https://git-lfs.com/" }, { label: "Pro Git", url: "https://git-scm.com/book/zh/v2" }] }
+            ]
+          },
+          {
+            title: "Python 与远程控制",
+            description: "先确认 UE 内部脚本和外部调用都能工作。",
+            lessons: [
+              { id: "setup_python", title: "Python Editor Scripting 入口", minutes: 60, description: "启用插件、运行 Output Log 命令、理解 Python 环境。", links: [{ label: "Python Editor Scripting", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/scripting-the-unreal-editor-using-python" }] },
+              { id: "setup_remote", title: "Remote Control API 能做什么", minutes: 40, description: "理解 HTTP 端点、对象路径和调用边界。", links: [{ label: "Remote Control", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/remote-control-for-unreal-engine" }] }
+            ]
+          },
+          {
+            title: "最小可运行插件",
+            description: "不追求功能，只验证插件结构和模块加载。",
+            lessons: [
+              { id: "setup_plugin", title: "新建 Editor Plugin 骨架", minutes: 90, description: "创建插件、Editor Module、Build.cs 并输出启动日志。", links: [{ label: "Plugins 官方文档", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/plugins-in-unreal-engine" }] },
+              { id: "setup_debug", title: "第一次日志与断点调试", minutes: 45, description: "确认日志分类、断点命中和模块热重载流程。", links: [{ label: "Visual Studio 调试", url: "https://learn.microsoft.com/visualstudio/debugger/" }] }
+            ]
+          }
+        ]
+      },
+      {
+        id: "ue-core",
+        index: "01",
+        label: "FOUNDATION",
+        icon: "UE",
+        accent: "#5fd3df",
+        title: "UE 基础",
+        description: "理解 Actor、Component、UObject、Asset、Subsystem 与 Transaction 的对象模型。",
+        tags: ["Actor", "UObject", "Subsystem"],
+        groups: [
+          {
+            title: "UE 对象模型",
+            description: "把编辑器操作映射到 UE 的运行时对象和资产管理。",
+            lessons: [
+              { id: "ue_actor_component", title: "Actor / Component / Transform", minutes: 75, description: "理解场景对象、组件组合与世界坐标。", links: [{ label: "Gameplay Framework", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/gameplay-framework-in-unreal-engine" }] },
+              { id: "ue_uobject", title: "UObject 生命周期", minutes: 75, description: "理解 UObject、GC、引用和编辑器中的对象存活。", links: [{ label: "UObject", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/unreal-engine-uobject" }] },
+              { id: "ue_asset", title: "Asset 与 Asset Registry", minutes: 60, description: "查询资产、过滤类型、理解资产路径。", links: [{ label: "Asset Registry", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/asset-registry-in-unreal-engine" }] }
+            ]
+          },
+          {
+            title: "编辑器扩展点",
+            description: "知道什么逻辑应该放在 Editor 层，什么逻辑属于运行时。",
+            lessons: [
+              { id: "ue_subsystem", title: "Editor Subsystem", minutes: 70, description: "用 Subsystem 承载编辑器级工具状态和入口。", links: [{ label: "Subsystems", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/programming-subsystems-in-unreal-engine" }] },
+              { id: "ue_plugin_scope", title: "Editor Utility 与 Plugin 的边界", minutes: 50, description: "判断何时用 Editor Utility，何时需要 C++ 插件。", links: [{ label: "Editor Utility Widgets", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/editor-utility-widgets-in-unreal-engine" }] },
+              { id: "ue_transaction", title: "Transaction 与 Undo/Redo", minutes: 60, description: "理解 FScopedTransaction 如何把修改转为可撤销事务。", links: [{ label: "FScopedTransaction API", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Core/FScopedTransaction" }] }
+            ]
+          },
+          {
+            title: "第一个闭环练习",
+            description: "用 Python 创建、修改并撤销一个 Cube。",
+            lessons: [
+              { id: "cube_transaction", title: "用 Python 创建 Cube 并撤销", minutes: 60, description: "把 Spawn、Transform、Transaction 串成一次可回退操作。", links: [{ label: "Python Editor Scripting", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/scripting-the-unreal-editor-using-python" }] }
+            ]
+          }
+        ]
+      },
+      {
+        id: "python-tools",
+        index: "02",
+        label: "TOOL LAYER",
+        icon: "PY",
+        accent: "#91d59f",
+        title: "Python 工具层",
+        description: "把编辑器脚本整理成有明确参数、稳定返回值和可测试性的工具。",
+        tags: ["Python", "Scene", "Asset"],
+        groups: [
+          {
+            title: "场景与资产操作",
+            description: "从“能运行一段脚本”走向“封装一个工具”。",
+            lessons: [
+              { id: "python_scene", title: "读取当前关卡与 Actor", minutes: 60, description: "查询世界、列出 Actor、读取标签和类信息。", links: [{ label: "Unreal Python API", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/" }] },
+              { id: "python_filter", title: "筛选 Actor 并生成摘要", minutes: 50, description: "按名称、标签、类型过滤并输出稳定结果。", links: [{ label: "Python 官方教程", url: "https://docs.python.org/3/tutorial/" }] },
+              { id: "python_transform", title: "批量生成与调整 Transform", minutes: 70, description: "参数化位置、旋转、缩放和数量，避免硬编码。", links: [{ label: "UE Python Editor Scripting", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/scripting-the-unreal-editor-using-python" }] }
+            ]
+          },
+          {
+            title: "结构化与测试",
+            description: "让工具能被外部程序、Agent 和测试稳定调用。",
+            lessons: [
+              { id: "structured_json", title: "统一 JSON 返回格式", minutes: 60, description: "固定 success、data、error、request_id 等字段。", links: [{ label: "JSON Schema", url: "https://json-schema.org/learn/getting-started-step-by-step" }] },
+              { id: "python_validation", title: "错误处理与参数校验", minutes: 60, description: "检查类型、范围、对象是否存在，并返回可诊断错误。", links: [{ label: "OWASP Input Validation", url: "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html" }] },
+              { id: "python_pytest", title: "用 pytest 写最小测试", minutes: 80, description: "为纯函数、参数校验和序列化写自动化测试。", links: [{ label: "pytest", url: "https://docs.pytest.org/en/stable/" }] },
+              { id: "python_cli", title: "命令行调试工具", minutes: 60, description: "用 argparse 和 JSON 输出快速验证工具行为。", links: [{ label: "argparse", url: "https://docs.python.org/3/library/argparse.html" }] }
+            ]
+          }
+        ]
+      },
+      {
+        id: "bridge",
+        index: "03",
+        label: "BRIDGE",
+        icon: "API",
+        accent: "#b8a3ff",
+        title: "外部与 UE 打通",
+        description: "通过 JSON、Remote Control、请求 ID、超时与白名单建立安全桥接。",
+        tags: ["JSON", "HTTP", "Remote Control"],
+        groups: [
+          {
+            title: "接口契约",
+            description: "先定义输入输出，再写调用逻辑。",
+            lessons: [
+              { id: "bridge_schema", title: "设计请求与响应 JSON", minutes: 60, description: "为工具、参数、结果和错误定义统一结构。", links: [{ label: "JSON Schema", url: "https://json-schema.org/learn/getting-started-step-by-step" }] },
+              { id: "external_call", title: "接入 Remote Control", minutes: 80, description: "从外部程序调用 UE 对象、函数和属性。", links: [{ label: "Remote Control", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/remote-control-for-unreal-engine" }] },
+              { id: "bridge_request_id", title: "请求 ID 与调用映射", minutes: 50, description: "让每次调用可追踪，避免响应错配。", links: [{ label: "HTTP 请求方法", url: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods" }] }
+            ]
+          },
+          {
+            title: "稳定性与安全",
+            description: "Bridge 是外部输入进入编辑器的边界。",
+            lessons: [
+              { id: "bridge_timeout", title: "超时、重试与取消", minutes: 70, description: "区分可重试错误和不可重试错误，避免重复修改。", links: [{ label: "HTTP 状态码", url: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status" }] },
+              { id: "bridge_error_codes", title: "错误码与结构化错误", minutes: 50, description: "让调用方知道失败发生在参数、权限还是执行阶段。", links: [{ label: "OWASP Error Handling", url: "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html" }] },
+              { id: "bridge_allowlist", title: "路径与对象白名单", minutes: 65, description: "只允许调用受信任对象和函数，限制可写范围。", links: [{ label: "OWASP Input Validation", url: "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html" }] }
+            ]
+          },
+          {
+            title: "联调练习",
+            description: "真正完成一次外部程序驱动的编辑。",
+            lessons: [
+              { id: "bridge_batch", title: "批量修改并验证结果", minutes: 80, description: "一次修改多个对象，并回读结果确认成功数量。", links: [{ label: "Remote Control", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/remote-control-for-unreal-engine" }] }
+            ]
+          }
+        ]
+      },
+      {
+        id: "cpp-plugin",
+        index: "04",
+        label: "C++ PLUGIN",
+        icon: "C++",
+        accent: "#ff9f52",
+        title: "C++ 编辑插件",
+        description: "把 Python 原型迁移到可打包、可维护的 Editor Plugin 和 C++ 工具层。",
+        tags: ["C++", "Editor", "Game Thread"],
+        groups: [
+          {
+            title: "插件架构",
+            description: "先搭模块边界，再塞入工具能力。",
+            lessons: [
+              { id: "cpp_plugin", title: "创建 C++ Editor Plugin", minutes: 90, description: "配置 uplugin、Build.cs、模块入口和依赖。", links: [{ label: "Plugins", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/plugins-in-unreal-engine" }] },
+              { id: "cpp_module_lifecycle", title: "Editor Module 启停流程", minutes: 60, description: "理解 StartupModule、ShutdownModule 和注册清理。", links: [{ label: "C++ 官方文档", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/programming-with-cplusplus-in-unreal-engine" }] },
+              { id: "cpp_subsystem", title: "Subsystem 接口设计", minutes: 70, description: "把状态、注册表和工具入口收敛到清晰接口。", links: [{ label: "Subsystems", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/programming-subsystems-in-unreal-engine" }] }
+            ]
+          },
+          {
+            title: "Unreal 集成",
+            description: "处理反射、线程、事务和资产查询。",
+            lessons: [
+              { id: "cpp_ufunction", title: "用 UFUNCTION 暴露工具", minutes: 60, description: "理解反射、参数类型和 Blueprint/Python 可见性。", links: [{ label: "UFUNCTION", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/ufunctions-in-unreal-engine" }] },
+              { id: "game_thread", title: "Game Thread 与 AsyncTask", minutes: 90, description: "保证编辑器对象操作发生在正确线程，并安全回到主线程。", links: [{ label: "Async API", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Core/Async/Async" }] },
+              { id: "cpp_transaction", title: "FScopedTransaction 可撤销编辑", minutes: 60, description: "把一组修改包装成用户可 Undo 的事务。", links: [{ label: "FScopedTransaction", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Core/FScopedTransaction" }] }
+            ]
+          },
+          {
+            title: "工具分发",
+            description: "从单个函数扩展到可维护的工具注册表。",
+            lessons: [
+              { id: "cpp_registry", title: "Asset Registry 查询", minutes: 70, description: "使用资产注册表筛选、验证和读取资产信息。", links: [{ label: "Asset Registry", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/asset-registry-in-unreal-engine" }] },
+              { id: "allowlist_validation", title: "工具分发与参数校验", minutes: 80, description: "根据工具名找到处理器，并统一校验参数和权限。", links: [{ label: "Epic C++ 标准", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/epic-cplusplus-coding-standard-for-unreal-engine" }] }
+            ]
+          }
+        ]
+      },
+      {
+        id: "agent",
+        index: "05",
+        label: "AGENT",
+        icon: "AI",
+        accent: "#91d59f",
+        title: "Agent 工具调用",
+        description: "让 Agent 通过白名单、预览、确认、日志与回滚安全地操作编辑器。",
+        tags: ["Tools", "MCP", "Rollback"],
+        groups: [
+          {
+            title: "工具契约",
+            description: "Agent 只能看到明确、受限、可验证的能力。",
+            lessons: [
+              { id: "agent_schema", title: "工具 Schema 与白名单", minutes: 70, description: "定义工具名称、参数、返回值和可调用范围。", links: [{ label: "MCP Tools", url: "https://modelcontextprotocol.io/docs/concepts/tools" }] },
+              { id: "agent_validation", title: "参数校验与风险分级", minutes: 60, description: "区分只读、低风险写入和高风险写入。", links: [{ label: "JSON Schema", url: "https://json-schema.org/learn/getting-started-step-by-step" }] },
+              { id: "agent_plan", title: "规划、执行、确认三段式", minutes: 60, description: "先产出计划，再预览影响，最后等待确认执行。", links: [{ label: "MCP Introduction", url: "https://modelcontextprotocol.io/docs/getting-started/intro" }] }
+            ]
+          },
+          {
+            title: "安全闭环",
+            description: "任何修改都要能解释、追踪和恢复。",
+            lessons: [
+              { id: "preview_rollback", title: "预览、确认、日志、回滚", minutes: 90, description: "把变更前后信息与事务记录串成完整闭环。", links: [{ label: "MCP Tools", url: "https://modelcontextprotocol.io/docs/concepts/tools" }] },
+              { id: "agent_compensation", title: "失败恢复与补偿动作", minutes: 70, description: "处理部分成功场景，避免留下半完成修改。", links: [{ label: "Error Handling", url: "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html" }] },
+              { id: "agent_logs", title: "操作日志与可观测性", minutes: 60, description: "记录调用、参数摘要、耗时、结果和关联 ID。", links: [{ label: "OpenTelemetry", url: "https://opentelemetry.io/docs/" }] }
+            ]
+          },
+          {
+            title: "互操作",
+            description: "让 Agent 能连续调用多个工具并接入标准协议。",
+            lessons: [
+              { id: "agent_chain", title: "连续调用至少 3 个工具", minutes: 80, description: "从查询、预览到执行，保持中间状态一致。", links: [{ label: "MCP Concepts", url: "https://modelcontextprotocol.io/docs/learn/architecture" }] },
+              { id: "agent_mcp", title: "封装 MCP 工具服务", minutes: 120, description: "把 Bridge 能力注册成可发现的 MCP 工具。", links: [{ label: "Build an MCP Server", url: "https://modelcontextprotocol.io/docs/develop/build-server" }] }
+            ]
+          }
+        ]
+      },
+      {
+        id: "demo",
+        index: "06",
+        label: "VERTICAL DEMO",
+        icon: "DEMO",
+        accent: "#5fd3df",
+        title: "垂直 Demo",
+        description: "围绕“批量降低灯光强度 20%”完成一次自然语言驱动的可撤销编辑闭环。",
+        tags: ["Demo", "Screenshot", "Undo"],
+        groups: [
+          {
+            title: "场景设计",
+            description: "选择一个能清楚证明价值的固定场景。",
+            lessons: [
+              { id: "demo_scenario", title: "锁定可验证场景", minutes: 45, description: "固定关卡、对象集合、成功标准与截图机位。", links: [{ label: "Remote Control", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/remote-control-for-unreal-engine" }] },
+              { id: "demo_plan", title: "自然语言到工具计划", minutes: 65, description: "把一句需求拆成查询、预览、执行、验证四步。", links: [{ label: "JSON Schema", url: "https://json-schema.org/learn/getting-started-step-by-step" }] },
+              { id: "demo_preview", title: "预览影响与变更数量", minutes: 50, description: "展示目标对象、旧值、新值和风险提示。", links: [{ label: "MCP Tools", url: "https://modelcontextprotocol.io/docs/concepts/tools" }] }
+            ]
+          },
+          {
+            title: "编辑闭环",
+            description: "执行、验证、截图，再撤销确认没有残留。",
+            lessons: [
+              { id: "demo_execute", title: "执行批量调整", minutes: 75, description: "调用 Bridge 完成修改并回读结果。", links: [{ label: "Remote Control", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/remote-control-for-unreal-engine" }] },
+              { id: "demo_screenshot", title: "截图回传与结果说明", minutes: 50, description: "让结果可视觉验证，而不是只返回成功字符串。", links: [{ label: "Automation Test", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-test-framework-in-unreal-engine" }] },
+              { id: "screenshot_undo", title: "Undo / Redo 完整闭环", minutes: 70, description: "执行、撤销、重做，并分别截图验证状态。", links: [{ label: "FScopedTransaction", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Core/FScopedTransaction" }] }
+            ]
+          },
+          {
+            title: "展示材料",
+            description: "把技术闭环压缩成面试官能快速理解的演示。",
+            lessons: [
+              { id: "demo_record", title: "录制 2–3 分钟演示", minutes: 90, description: "按问题、方案、执行、结果四段组织视频。", links: [{ label: "MCP Introduction", url: "https://modelcontextprotocol.io/docs/getting-started/intro" }] }
+            ]
+          }
+        ]
+      },
+      {
+        id: "hardening",
+        index: "07",
+        label: "HARDENING",
+        icon: "QA",
+        accent: "#b8a3ff",
+        title: "工程化与稳定性",
+        description: "补齐线程、超时、幂等、安全、测试和可观测性，让 Demo 能承受追问。",
+        tags: ["Testing", "Security", "Tracing"],
+        groups: [
+          {
+            title: "可靠性",
+            description: "验证失败、取消和重复调用时系统仍然正确。",
+            lessons: [
+              { id: "hard_thread", title: "线程、竞态与对象生命周期", minutes: 75, description: "排查 Game Thread、异步回调和对象失效问题。", links: [{ label: "Async API", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/API/Runtime/Core/Async/Async" }] },
+              { id: "hard_timeout", title: "超时、取消与幂等", minutes: 70, description: "避免重复执行产生重复对象或重复修改。", links: [{ label: "HTTP Status", url: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Status" }] },
+              { id: "hard_fallback", title: "异常场景与降级", minutes: 60, description: "定义编辑器未开、对象缺失、权限拒绝时的行为。", links: [{ label: "Error Handling", url: "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html" }] }
+            ]
+          },
+          {
+            title: "工程实践",
+            description: "把安全边界和诊断能力变成默认能力。",
+            lessons: [
+              { id: "hard_security", title: "权限边界与安全校验", minutes: 70, description: "限制写操作、路径、函数和批量规模。", links: [{ label: "OWASP Input Validation", url: "https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html" }] },
+              { id: "hard_trace", title: "结构化错误与请求追踪", minutes: 60, description: "把 request_id、tool、耗时和根因串起来。", links: [{ label: "OpenTelemetry", url: "https://opentelemetry.io/docs/" }] },
+              { id: "scene_test", title: "中型场景稳定性测试", minutes: 120, description: "在大量 Actor 与资产下执行查询、修改、撤销。", links: [{ label: "Automation Test", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/automation-test-framework-in-unreal-engine" }] }
+            ]
+          },
+          {
+            title: "代码复盘",
+            description: "从能跑转向可维护、可审查。",
+            lessons: [
+              { id: "hard_review", title: "代码审查清单与性能检查", minutes: 70, description: "检查所有权、线程、事务、错误处理和日志噪声。", links: [{ label: "Epic C++ 标准", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/epic-cplusplus-coding-standard-for-unreal-engine" }] }
+            ]
+          }
+        ]
+      },
+      {
+        id: "portfolio",
+        index: "08",
+        label: "PORTFOLIO",
+        icon: "CV",
+        accent: "#91d59f",
+        title: "作品集与投递",
+        description: "把架构、工具示例和演示视频整理成能支撑游戏程序、工具与 Agent 岗位的作品集。",
+        tags: ["README", "Portfolio", "Interview"],
+        groups: [
+          {
+            title: "项目材料",
+            description: "让别人五分钟内看懂项目解决了什么问题。",
+            lessons: [
+              { id: "portfolio_architecture", title: "架构图与调用链", minutes: 60, description: "画清 Agent → MCP → Bridge → Editor Plugin → UE。", links: [{ label: "Mermaid", url: "https://mermaid.js.org/intro/" }] },
+              { id: "docs", title: "README 与快速启动", minutes: 90, description: "写清环境、安装、示例、限制和演示结果。", links: [{ label: "GitHub README", url: "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes" }] },
+              { id: "portfolio_examples", title: "整理 3 个工具示例", minutes: 50, description: "覆盖只读查询、批量写操作和可撤销编辑。", links: [{ label: "Remote Control", url: "https://dev.epicgames.com/documentation/en-us/unreal-engine/remote-control-for-unreal-engine" }] }
+            ]
+          },
+          {
+            title: "求职展示",
+            description: "让项目证据可以对应到岗位要求和面试问题。",
+            lessons: [
+              { id: "portfolio", title: "作品集展示与简历映射", minutes: 80, description: "提炼工具开发、编辑器、线程、C++、Agent 五类能力。", links: [{ label: "Git LFS", url: "https://git-lfs.com/" }] },
+              { id: "portfolio_media", title: "录屏与截图素材", minutes: 70, description: "统一画幅、标题和对比画面，方便快速浏览。", links: [{ label: "GitHub README", url: "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-readmes" }] },
+              { id: "portfolio_interview", title: "模拟面试讲解", minutes: 60, description: "准备 30 秒、2 分钟和深挖版本的讲解。", links: [{ label: "MCP Architecture", url: "https://modelcontextprotocol.io/docs/learn/architecture" }] }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const careerData = window.UE_AGENT_DATA || {
+      companies: [],
+      priorities: [],
+      modules: legacyModules,
+      researchDate: "未连接调研数据"
+    };
+    const priorityRank = { P0: 0, P1: 1, P2: 2 };
+    const modules = [...careerData.modules]
+      .sort((left, right) =>
+        (priorityRank[left.priority] ?? 9) - (priorityRank[right.priority] ?? 9) ||
+        String(left.index).localeCompare(String(right.index))
+      )
+      .map((module, index) => ({ ...module, index: String(index).padStart(2, "0") }));
+    const companies = careerData.companies;
+    const priorities = careerData.priorities;
+    const allLessons = modules.flatMap((module) =>
+      module.groups.flatMap((group) => group.lessons.map((lesson) => ({ ...lesson, moduleId: module.id })))
+    );
+    const lessonIndex = new Map(allLessons.map((lesson) => [lesson.id, lesson]));
+    const totalMinutes = allLessons.reduce((sum, lesson) => sum + lesson.minutes, 0);
+    const PROGRESS_KEY = "ue-agent-bridge-progress-v2";
+    const CALENDAR_KEY = "ue-agent-bridge-calendar-v2";
+    const OLD_PROGRESS_KEY = "ue-agent-bridge-progress-v1";
+
+    const moduleGrid = document.getElementById("moduleGrid");
+    const companyGrid = document.getElementById("companyGrid");
+    const priorityGrid = document.getElementById("priorityGrid");
+    const researchDate = document.getElementById("researchDate");
+    const dashboardView = document.getElementById("dashboardView");
+    const moduleView = document.getElementById("moduleView");
+    const headerProgress = document.getElementById("headerProgress");
+    const heroRing = document.getElementById("heroRing");
+    const heroPercent = document.getElementById("heroPercent");
+    const heroDone = document.getElementById("heroDone");
+    const statDone = document.getElementById("statDone");
+    const statDoneSub = document.getElementById("statDoneSub");
+    const statHours = document.getElementById("statHours");
+    const statLessonCount = document.getElementById("statLessonCount");
+    const statDays = document.getElementById("statDays");
+    const statStreak = document.getElementById("statStreak");
+    const moduleCountNote = document.getElementById("moduleCountNote");
+    const calendarDays = document.getElementById("calendarDays");
+    const calendarMonth = document.getElementById("calendarMonth");
+    const selectedDateLabel = document.getElementById("selectedDateLabel");
+    const selectedDayMinutes = document.getElementById("selectedDayMinutes");
+    const selectedDayCount = document.getElementById("selectedDayCount");
+    const dayNote = document.getElementById("dayNote");
+    const completedChips = document.getElementById("completedChips");
+    const saveState = document.getElementById("saveState");
+    const today = new Date();
+    let selectedDate = toDateKey(today);
+    let viewYear = today.getFullYear();
+    let viewMonth = today.getMonth();
+    let noteSaveTimer = null;
+
+    function loadJSON(key, fallback) {
+      try {
+        return JSON.parse(localStorage.getItem(key)) ?? fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {
+        showSaveState("浏览器未允许本地保存");
+      }
+    }
+
+    function setHash(hash, state = {}) {
+      try {
+        history.pushState(state, "", hash);
+      } catch {
+        // The learning interactions still work if local file history is restricted.
+      }
+    }
+
+    const progressMigration = {
+      structured_json: "bridge-contract",
+      external_call: "bridge-python",
+      cpp_plugin: "tool-plugin",
+      game_thread: "hard-thread",
+      allowlist_validation: "bridge-auth",
+      preview_rollback: "write-audit",
+      agent_chain: "write-mcp",
+      screenshot_undo: "auto-evidence",
+      scene_test: "hard-stress",
+      docs: "portfolio-readme",
+      portfolio: "portfolio-interview"
+    };
+    let progress = loadJSON(PROGRESS_KEY, null);
+    if (progress) {
+      const migratedProgress = {};
+      Object.entries(progress).forEach(([id, checked]) => {
+        const targetId = progressMigration[id] || id;
+        if (checked && lessonIndex.has(targetId)) migratedProgress[targetId] = true;
+      });
+      progress = migratedProgress;
+      saveJSON(PROGRESS_KEY, progress);
+    } else {
+      progress = {};
+      const oldProgress = loadJSON(OLD_PROGRESS_KEY, null);
+      if (oldProgress?.items) {
+        Object.entries(oldProgress.items).forEach(([id, checked]) => {
+          const targetId = progressMigration[id] || id;
+          if (checked && lessonIndex.has(targetId)) progress[targetId] = true;
+        });
+      }
+      saveJSON(PROGRESS_KEY, progress);
+    }
+    let calendarLog = loadJSON(CALENDAR_KEY, {});
+    Object.values(calendarLog).forEach((log) => {
+      if (!Array.isArray(log.completed)) return;
+      log.completed = [...new Set(log.completed
+        .map((id) => progressMigration[id] || id)
+        .filter((id) => lessonIndex.has(id)))];
+    });
+    saveJSON(CALENDAR_KEY, calendarLog);
+
+    function toDateKey(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function parseDateKey(key) {
+      const [year, month, day] = key.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    function formatDuration(minutes) {
+      if (minutes < 60) return `${minutes} 分钟`;
+      const hours = Math.floor(minutes / 60);
+      const rest = minutes % 60;
+      return rest ? `${hours} 小时 ${rest} 分` : `${hours} 小时`;
+    }
+
+    function totalForModule(module) {
+      return module.groups.flatMap((group) => group.lessons).reduce((sum, lesson) => sum + lesson.minutes, 0);
+    }
+
+    function lessonsForModule(module) {
+      return module.groups.flatMap((group) => group.lessons);
+    }
+
+    function completedForModule(module) {
+      return lessonsForModule(module).filter((lesson) => progress[lesson.id]).length;
+    }
+
+    function completedCount() {
+      return allLessons.filter((lesson) => progress[lesson.id]).length;
+    }
+
+    function completedMinutes() {
+      return allLessons.reduce((sum, lesson) => sum + (progress[lesson.id] ? lesson.minutes : 0), 0);
+    }
+
+    function renderResearch() {
+      researchDate.textContent = `CHECKED · ${careerData.researchDate}`;
+      companyGrid.innerHTML = companies.map((company) => `
+        <article class="company-card">
+          <div class="company-top">
+            <strong>${company.name}</strong>
+            <span class="company-source">${company.sourceType}</span>
+          </div>
+          <div class="company-role">${company.role}</div>
+          <p class="company-summary">${company.summary}</p>
+          <div class="company-tags">${company.tags.map((tag) => `<span class="company-tag">${tag}</span>`).join("")}</div>
+          <span class="resource-links" style="justify-content:flex-start;margin-top:11px">
+            <a class="company-link" style="margin-top:0" href="${company.url}" target="_blank" rel="noopener noreferrer">查看${company.sourceType} ↗</a>
+            ${company.portalUrl ? `<a class="company-link" style="margin-top:0" href="${company.portalUrl}" target="_blank" rel="noopener noreferrer">校招入口 ↗</a>` : ""}
+          </span>
+        </article>
+      `).join("");
+
+      priorityGrid.innerHTML = priorities.map((priority) => {
+        const moduleNames = priority.modules
+          .map((id) => modules.find((module) => module.id === id)?.title)
+          .filter(Boolean);
+        return `
+          <button class="priority-card" type="button" data-level="${priority.level}" data-priority-module="${priority.modules[0]}">
+            <span class="priority-level">${priority.level}</span>
+            <h3>${priority.title}</h3>
+            <p>${priority.description}</p>
+            <span class="priority-modules">${moduleNames.map((name) => `<span class="priority-module">${name}</span>`).join("")}</span>
+            <span class="priority-evidence">依据：${priority.evidence}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function renderModuleGrid() {
+      moduleGrid.innerHTML = modules.map((module) => {
+        const lessons = lessonsForModule(module);
+        const done = completedForModule(module);
+        const percent = Math.round(done / lessons.length * 100);
+        return `
+          <article class="module-card" role="button" tabindex="0" data-module="${module.id}" style="--accent:${module.accent}" aria-label="进入${module.title}板块">
+            <span class="module-top">
+              <span class="module-icon">${module.icon}</span>
+              <span class="module-meta"><span class="module-priority">${module.priority || module.index}</span><br>${lessons.length} lessons · ${formatDuration(totalForModule(module))}</span>
+            </span>
+            <h3>${module.title}</h3>
+            <p class="module-desc">${module.description}</p>
+            <span class="tag-row">${module.tags.map((tag) => `<span class="tag">${tag}</span>`).join("")}</span>
+            <span class="module-progress">
+              <span class="module-progress-copy"><span>模块进度</span><b data-module-copy="${module.id}">${done}/${lessons.length}</b></span>
+              <span class="module-progress-track"><span data-module-fill="${module.id}" style="width:${percent}%"></span></span>
+            </span>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function updateDashboardStats() {
+      const done = completedCount();
+      const percent = Math.round(done / allLessons.length * 100);
+      headerProgress.textContent = `${done} / ${allLessons.length}`;
+      heroPercent.textContent = `${percent}%`;
+      heroDone.textContent = `${done} / ${allLessons.length} 已完成`;
+      heroRing.style.setProperty("--progress", `${percent * 3.6}deg`);
+      statDone.textContent = String(done);
+      statDoneSub.textContent = done ? `已完成 ${Math.round(completedMinutes() / 60 * 10) / 10} 小时` : "还没有开始";
+      statHours.textContent = `${Math.round(totalMinutes / 60 * 10) / 10}h`;
+      statLessonCount.textContent = `${allLessons.length} 个可勾选单元`;
+      moduleCountNote.textContent = `${modules.length.toString().padStart(2, "0")} modules · ${allLessons.length} lessons`;
+      const learningDays = Object.values(calendarLog).filter((log) => log.note?.trim() || log.completed?.length).length;
+      statDays.textContent = String(learningDays);
+      statStreak.textContent = `${calculateStreak()} 天`;
+
+      modules.forEach((module) => {
+        const lessons = lessonsForModule(module);
+        const moduleDone = completedForModule(module);
+        const copy = document.querySelector(`[data-module-copy="${module.id}"]`);
+        const fill = document.querySelector(`[data-module-fill="${module.id}"]`);
+        if (copy) copy.textContent = `${moduleDone}/${lessons.length}`;
+        if (fill) fill.style.width = `${moduleDone / lessons.length * 100}%`;
+      });
+
+      if (currentModuleId) {
+        const module = modules.find((item) => item.id === currentModuleId);
+        const moduleDone = completedForModule(module);
+        const moduleLessons = lessonsForModule(module);
+        const moduleProgress = document.getElementById("moduleProgressCopy");
+        const moduleFill = document.getElementById("moduleProgressFill");
+        if (moduleProgress) moduleProgress.textContent = `${moduleDone} / ${moduleLessons.length}`;
+        if (moduleFill) moduleFill.style.width = `${moduleDone / moduleLessons.length * 100}%`;
+      }
+    }
+
+    function calculateStreak() {
+      const cursor = new Date();
+      cursor.setHours(12, 0, 0, 0);
+      let count = 0;
+      while (true) {
+        const log = calendarLog[toDateKey(cursor)];
+        if (!log || (!log.note?.trim() && !log.completed?.length)) break;
+        count += 1;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+      return count;
+    }
+
+    let currentModuleId = null;
+
+    function openModule(moduleId, pushState = true) {
+      const module = modules.find((item) => item.id === moduleId);
+      if (!module) return;
+      currentModuleId = moduleId;
+      const lessons = lessonsForModule(module);
+      const done = completedForModule(module);
+      moduleView.innerHTML = `
+        <button class="back-button" id="backToDashboard" type="button">← 返回全部板块</button>
+        <section class="module-hero" data-index="${module.index}" style="--accent:${module.accent}">
+          <div class="eyebrow">${module.index} · ${module.label}</div>
+          <h1>${module.title}</h1>
+          <p>${module.description}</p>
+          <div class="module-summary-bar">
+            <span class="summary-pill"><strong>${lessons.length}</strong> 个学习单元</span>
+            <span class="summary-pill"><strong>${formatDuration(totalForModule(module))}</strong> 预计投入</span>
+            <span class="summary-pill">模块进度 <strong id="moduleProgressCopy">${done} / ${lessons.length}</strong></span>
+          </div>
+          <div class="module-progress-track" style="max-width:330px;margin-top:14px">
+            <span id="moduleProgressFill" style="width:${done / lessons.length * 100}%;background:${module.accent}"></span>
+          </div>
+        </section>
+        <section class="project-brief" style="--accent:${module.accent}">
+          <div class="project-brief-head">
+            <div>
+              <h2>在 Online-game 中实现什么</h2>
+              <p>${module.project || "把本模块知识实现为一个可运行、可验证的功能，并留下日志、截图或测试报告。"}</p>
+            </div>
+            <a class="project-open" href="${careerData.projectUrl || "file:///E:/Game%28UE%29/Online-game/"}" target="_blank" rel="noopener noreferrer">打开工程目录 ↗</a>
+          </div>
+          <div class="project-paths">
+            ${(module.paths || []).map((path) => `<code class="project-path">${path}</code>`).join("")}
+          </div>
+          <div class="project-columns">
+            <div>
+              <h3>这个模块需要掌握什么</h3>
+              <ul class="goal-list">${(module.goals || []).map((goal) => `<li>${goal}</li>`).join("")}</ul>
+            </div>
+            <div>
+              <h3>推荐实施步骤</h3>
+              <ol class="project-steps">${(module.steps || []).map((step) => `<li>${step}</li>`).join("")}</ol>
+            </div>
+          </div>
+          <ul class="acceptance-list">${(module.acceptance || []).map((item) => `<li>✓ ${item}</li>`).join("")}</ul>
+        </section>
+        <div class="learning-groups">
+          ${module.groups.map((group) => `
+            <section class="lesson-group">
+              <header class="group-head">
+                <div>
+                  <h2>${group.title}</h2>
+                  <p>${group.description}</p>
+                </div>
+                <span class="group-count">${group.lessons.length} lessons</span>
+              </header>
+              <div class="lesson-list">
+                ${group.lessons.map((lesson) => renderLesson(lesson)).join("")}
+              </div>
+            </section>
+          `).join("")}
+        </div>
+        <section class="module-finish-card">
+          <div>
+            <strong>完成标准</strong>
+            <p>完成本板块全部单元后，用一句话说明你解决了什么问题、用了哪些工具、如何验证和撤销。</p>
+          </div>
+          <button class="ghost-button" type="button" id="moduleBackBottom">返回路线图</button>
+        </section>
+      `;
+      dashboardView.hidden = true;
+      moduleView.hidden = false;
+      document.getElementById("backToDashboard").addEventListener("click", showDashboard);
+      document.getElementById("moduleBackBottom").addEventListener("click", showDashboard);
+      moduleView.querySelectorAll(".lesson-check").forEach((checkbox) => {
+        checkbox.addEventListener("change", () => setLessonDone(checkbox.dataset.id, checkbox.checked));
+      });
+      moduleView.querySelectorAll(".lesson-row").forEach((row) => {
+        row.addEventListener("click", (event) => {
+          if (event.target.closest("a") || event.target.closest("input")) return;
+          const checkbox = row.querySelector(".lesson-check");
+          checkbox.checked = !checkbox.checked;
+          setLessonDone(checkbox.dataset.id, checkbox.checked);
+        });
+        row.addEventListener("keydown", (event) => {
+          if (event.target !== row) return;
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            const checkbox = row.querySelector(".lesson-check");
+            checkbox.checked = !checkbox.checked;
+            setLessonDone(checkbox.dataset.id, checkbox.checked);
+          }
+        });
+      });
+      updateDashboardStats();
+      if (pushState) setHash(`#${moduleId}`, { moduleId });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function renderLesson(lesson) {
+      const done = Boolean(progress[lesson.id]);
+      const links = lesson.links || [];
+      return `
+        <article class="lesson-row ${done ? "done" : ""}" data-lesson="${lesson.id}" tabindex="0" aria-label="${lesson.title}">
+          <input class="lesson-check" type="checkbox" data-id="${lesson.id}" ${done ? "checked" : ""} aria-label="完成 ${lesson.title}">
+          <div class="lesson-copy">
+            <h3>${lesson.title}</h3>
+            <p>${lesson.description}</p>
+          </div>
+          <span class="lesson-time">${formatDuration(lesson.minutes)}</span>
+          <span class="resource-links">${links.length
+            ? links.map((link) => `<a class="resource-link" href="${link.url}" target="_blank" rel="noopener noreferrer">${link.label} ↗</a>`).join("")
+            : `<span class="lesson-links-note">无现成链接 · 按上方自编步骤执行</span>`}</span>
+        </article>
+      `;
+    }
+
+    function showDashboard() {
+      currentModuleId = null;
+      moduleView.hidden = true;
+      dashboardView.hidden = false;
+      setHash("#");
+      updateDashboardStats();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function ensureLog(dateKey) {
+      if (!calendarLog[dateKey]) calendarLog[dateKey] = { note: "", completed: [] };
+      if (!Array.isArray(calendarLog[dateKey].completed)) calendarLog[dateKey].completed = [];
+      return calendarLog[dateKey];
+    }
+
+    function setLessonDone(id, done) {
+      progress[id] = done;
+      saveJSON(PROGRESS_KEY, progress);
+      const todayKey = toDateKey(new Date());
+      const log = ensureLog(todayKey);
+      const completed = new Set(log.completed);
+      if (done) completed.add(id);
+      else completed.delete(id);
+      log.completed = [...completed];
+      if (!log.note.trim() && !log.completed.length) delete calendarLog[todayKey];
+      saveJSON(CALENDAR_KEY, calendarLog);
+
+      const row = document.querySelector(`[data-lesson="${id}"]`);
+      if (row) {
+        row.classList.toggle("done", done);
+        const checkbox = row.querySelector(".lesson-check");
+        if (checkbox) checkbox.checked = done;
+      }
+      updateDashboardStats();
+      renderCalendar();
+      renderDayDetails();
+      if (selectedDate === todayKey) showSaveState("已记录到今天的日历");
+    }
+
+    function learningDaysCount() {
+      return Object.values(calendarLog).filter((log) => log.note?.trim() || log.completed?.length).length;
+    }
+
+    function renderCalendar() {
+      const first = new Date(viewYear, viewMonth, 1);
+      const startOffset = (first.getDay() + 6) % 7;
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const todayKey = toDateKey(new Date());
+      calendarMonth.textContent = `${viewYear} 年 ${viewMonth + 1} 月`;
+      let html = "";
+      for (let i = 0; i < startOffset; i++) html += `<span class="calendar-blank"></span>`;
+      for (let day = 1; day <= daysInMonth; day++) {
+        const date = new Date(viewYear, viewMonth, day);
+        const key = toDateKey(date);
+        const hasLog = Boolean(
+          calendarLog[key]?.note?.trim() ||
+          calendarLog[key]?.completed?.length
+        );
+        const classes = [
+          "calendar-day",
+          key === todayKey ? "is-today" : "",
+          key === selectedDate ? "is-selected" : "",
+          hasLog ? "has-log" : ""
+        ].filter(Boolean).join(" ");
+        html += `<button class="${classes}" type="button" data-date="${key}" aria-label="${key}${hasLog ? "，有学习记录" : ""}">${day}</button>`;
+      }
+      calendarDays.innerHTML = html;
+    }
+
+    function renderDayDetails() {
+      const date = parseDateKey(selectedDate);
+      const weekday = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"][date.getDay()];
+      const isToday = selectedDate === toDateKey(new Date());
+      selectedDateLabel.textContent = isToday
+        ? `今天 · ${date.getMonth() + 1}月${date.getDate()}日`
+        : `${date.getFullYear()}年${date.getMonth() + 1}月${date.getDate()}日 ${weekday}`;
+      const log = calendarLog[selectedDate] || { note: "", completed: [] };
+      dayNote.value = log.note || "";
+      const completed = (log.completed || []).filter((id) => lessonIndex.has(id));
+      const minutes = completed.reduce((sum, id) => sum + lessonIndex.get(id).minutes, 0);
+      selectedDayCount.textContent = `${completed.length} 项`;
+      selectedDayMinutes.textContent = formatDuration(minutes);
+      if (!completed.length) {
+        completedChips.innerHTML = `<span class="empty-day">在模块里勾选任务后，会自动记录到当天。</span>`;
+      } else {
+        completedChips.innerHTML = completed.map((id) => {
+          const lesson = lessonIndex.get(id);
+          return `<span class="completed-chip">✓ ${lesson.title} · ${formatDuration(lesson.minutes)}</span>`;
+        }).join("");
+      }
+    }
+
+    function selectDate(key) {
+      selectedDate = key;
+      const date = parseDateKey(key);
+      viewYear = date.getFullYear();
+      viewMonth = date.getMonth();
+      renderCalendar();
+      renderDayDetails();
+      showSaveState("已切换日期");
+    }
+
+    function saveNoteNow() {
+      const log = ensureLog(selectedDate);
+      log.note = dayNote.value;
+      if (!log.note.trim() && !log.completed.length) delete calendarLog[selectedDate];
+      saveJSON(CALENDAR_KEY, calendarLog);
+      renderCalendar();
+      updateDashboardStats();
+      showSaveState("已保存");
+    }
+
+    function showSaveState(message) {
+      saveState.textContent = message;
+    }
+
+    document.getElementById("brandHome").addEventListener("click", showDashboard);
+    document.getElementById("resumeLearning").addEventListener("click", () => {
+      const next = allLessons.find((lesson) => !progress[lesson.id]) || allLessons[allLessons.length - 1];
+      openModule(next.moduleId);
+    });
+    document.getElementById("openTodayLog").addEventListener("click", () => {
+      selectDate(toDateKey(new Date()));
+      document.getElementById("calendarPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(() => dayNote.focus(), 350);
+    });
+    document.getElementById("calendarJump").addEventListener("click", () => {
+      document.getElementById("calendarPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    moduleGrid.addEventListener("click", (event) => {
+      const card = event.target.closest("[data-module]");
+      if (card) openModule(card.dataset.module);
+    });
+    moduleGrid.addEventListener("keydown", (event) => {
+      const card = event.target.closest("[data-module]");
+      if (!card || (event.key !== "Enter" && event.key !== " ")) return;
+      event.preventDefault();
+      openModule(card.dataset.module);
+    });
+    priorityGrid.addEventListener("click", (event) => {
+      const card = event.target.closest("[data-priority-module]");
+      if (card) openModule(card.dataset.priorityModule);
+    });
+    document.getElementById("prevMonth").addEventListener("click", () => {
+      viewMonth -= 1;
+      if (viewMonth < 0) {
+        viewMonth = 11;
+        viewYear -= 1;
+      }
+      renderCalendar();
+    });
+    document.getElementById("nextMonth").addEventListener("click", () => {
+      viewMonth += 1;
+      if (viewMonth > 11) {
+        viewMonth = 0;
+        viewYear += 1;
+      }
+      renderCalendar();
+    });
+    document.getElementById("todayMonth").addEventListener("click", () => {
+      const now = new Date();
+      viewYear = now.getFullYear();
+      viewMonth = now.getMonth();
+      selectDate(toDateKey(now));
+    });
+    calendarDays.addEventListener("click", (event) => {
+      const day = event.target.closest("[data-date]");
+      if (day) selectDate(day.dataset.date);
+    });
+    dayNote.addEventListener("input", () => {
+      showSaveState("正在保存…");
+      window.clearTimeout(noteSaveTimer);
+      noteSaveTimer = window.setTimeout(saveNoteNow, 450);
+    });
+    dayNote.addEventListener("blur", saveNoteNow);
+    document.getElementById("insertCompleted").addEventListener("click", () => {
+      const log = ensureLog(selectedDate);
+      const completed = (log.completed || []).filter((id) => lessonIndex.has(id));
+      if (!completed.length) {
+        showSaveState("当天还没有勾选记录");
+        return;
+      }
+      const summary = `今日完成：\n${completed.map((id) => `- ${lessonIndex.get(id).title}`).join("\n")}`;
+      dayNote.value = dayNote.value.trim() ? `${dayNote.value.trim()}\n\n${summary}` : summary;
+      saveNoteNow();
+      dayNote.focus();
+    });
+    window.addEventListener("popstate", () => {
+      const moduleId = location.hash.slice(1);
+      if (modules.some((module) => module.id === moduleId)) openModule(moduleId, false);
+      else showDashboard();
+    });
+
+    renderResearch();
+    renderModuleGrid();
+    updateDashboardStats();
+    renderCalendar();
+    renderDayDetails();
+    const initialModuleId = location.hash.slice(1);
+    if (modules.some((module) => module.id === initialModuleId)) openModule(initialModuleId, false);
+  </script>
+</body>
+</html>
