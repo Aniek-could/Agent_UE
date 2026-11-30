@@ -1348,6 +1348,94 @@
     <div class="dashboard-layout">
       <main class="dashboard-main">
         <section id="dashboardView">
+          <section class="research-shell" id="npcRoadmap" aria-labelledby="npcTitle" style="margin-bottom:24px">
+            <div class="research-head">
+              <div>
+                <h2 id="npcTitle">UE5 智能 NPC 实战路线</h2>
+                <p>毕业验收：在 UE 输入「向前走 300 厘米，然后跳一下」，角色按顺序执行，界面显示 UE 返回的真实结果。</p>
+                <p>学习清单在 <code>D:\Person\Agent_UE</code>。已验证的 Python 练习在 <code>C:\Users\Admin\Desktop\UE-Agent-Learning\main.py</code>，用 OpenAI Python SDK 调用 DeepSeek。Agent_UE 目录目前没有 .uproject 文件，UE 实战从已有 Unreal 工程或新建第三人称工程开始。</p>
+              </div>
+              <output class="research-date" id="npcProgress" aria-live="polite"></output>
+            </div>
+            <p><strong>现在开始</strong> · 在 Rider 打开 Python 练习目录，先做 3.1。每项在达到「验收」后勾选，进度保存在当前浏览器。</p>
+            <div id="npcTasks"></div>
+          </section>
+          <script>
+            (() => {
+              const stages = [
+                ["1–2 · Python 与模型接入", [
+                  ["1–2", "在 Rider 中运行 main.py", "使用项目的 .venv 运行 .\\.venv\\Scripts\\python.exe main.py，输入「让角色向前走一步」。理解同一个 SDK 可以通过 base_url 访问不同服务商。", "终端显示 DeepSeek 的回复。已实测通过。"]
+                ]],
+                ["3 · Agent 与工具调用", [
+                  ["3.1", "在 Python 里模拟跳跃", "新建 game_agent.py，先写 jump_character()，让它返回包含 success=True 和 action=JumpCharacter 的 Python 字典。先直接调用这个函数一次。", "终端打印模拟执行结果，能解释模型、工具与执行结果的关系。"],
+                  ["3.2", "让模型选择跳跃工具", "沿用 main.py 的客户端与密钥读取方式，给 Chat Completions 注册 jump_character 工具。读取 tool_calls，按工具名调用本地函数，把结果用对应的 tool_call_id 回传。", "输入「让角色跳起来」时能看到工具调用、模拟结果和最终答复。"],
+                  ["3.3", "添加移动、动画与工作规则", "加入 move_character(direction, distance_cm) 和 play_animation(name)，在 Instructions 中要求不明确时询问；工具只负责模拟执行。", "移动、跳跃、动画三条指令分别选中正确工具，含糊指令要求补充。"],
+                  ["3.4", "验证结构化参数", "限定方向枚举、距离 1–500 厘米和动画白名单；记录动作名、参数、结果。用 request_id 关联日志。", "300 厘米通过，超长距离和未知动画被拒绝。"],
+                  ["3.5", "添加会话与追踪", "按 session_id 保存必要消息，测试「然后跳一下」。练习一次失败日志定位；工具调用稳定后再用 Agents SDK 重做一遍，先验证所用接口兼容。", "同会话能承接指令，不同会话彼此隔离，失败能定位到处理步骤。"]
+                ]],
+                ["4 · FastAPI 后端", [
+                  ["4.1", "搭建本地服务", "在同一个 Python 虚拟环境安装 FastAPI 和 Uvicorn。新建 app.py，实现 GET /health，并监听 127.0.0.1:8000。", "浏览器打开 /docs，GET /health 返回 200。"],
+                  ["4.2", "提供 POST /command", "用 Pydantic 校验 text 和 session_id，将 Agent 结果转换为带 request_id 的动作计划。加上超时和统一错误响应。", "从 /docs 发合法请求得到 JSON，缺少 text 得到 422，超时显示清楚。"]
+                ]],
+                ["5 · UE 动作接口", [
+                  ["5.1", "建立第三人称测试关卡", "在 Rider 打开实际的 .uproject。可用已有工程的独立测试关卡，或新建第三人称工程。在蓝图或 C++ 定义 MoveCharacter、JumpCharacter、PlayAnimation。", "从蓝图按钮独立触发三个动作，PIE 中能看到效果。"],
+                  ["5.2", "建立动作分发与结果结构", "用固定映射将动作名绑定到 UE 函数。再次检查距离、动画和角色是否有效；记录 request_id 与失败码。", "手工喂入合法 JSON 会执行，未知指令和非法参数不会执行。"]
+                ]],
+                ["6 · UE 与 Python 联调", [
+                  ["6.1", "让 UE 异步调用 Python", "在实际 UE 模块添加 HTTP、Json 依赖，用 FHttpModule 将 text 和 session_id POST 到 /command；检查 HTTP 状态并解析 JSON。", "PIE 输入一句指令能收到动作 JSON；停止 Python 后，UE 界面能显示失败。"],
+                  ["6.2", "执行动作并上报结果", "按顺序执行动作计划，并实现 POST /command/result，传回 request_id、动作结果和失败原因。移动用实际位移或完成事件判断结果。", "Python 日志能把计划与 UE 实际结果关联，界面按真实结果更新。"]
+                ]],
+                ["7 · 毕业演示", [
+                  ["7.1", "录制完整 NPC 演示", "分别演示移动、跳跃、动画和「先移动再跳」，再测越界、连续请求和服务断开。保存启动步骤、请求样例与演示视频。", "从干净启动复现全过程，动作顺序正确，失败有明确提示。"]
+                ]],
+                ["8–9 · 进阶", [
+                  ["8.1", "用 MCP 暴露 UE 查询工具", "建立本地 MCP Server，将查询角色状态和坐标注册为工具，用客户端调用。", "客户端可列出并调用两个工具，坐标与 UE 实际值一致。"],
+                  ["9.1", "用 LangGraph 编排多步任务", "实现规划、执行、检查三个节点；用 UE 执行结果决定继续或停止。HTTP Demo 稳定后可另练 WebSocket 实时事件。", "第一步失败时任务停止并返回原因，成功时能继续下一步。"]
+                ]]
+              ];
+              const key = "ue-agent-npc-roadmap-v1";
+              let saved = {};
+              try { saved = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
+              const done = { "1–2": true, ...saved };
+              const host = document.getElementById("npcTasks");
+              const count = stages.reduce((sum, [, tasks]) => sum + tasks.length, 0);
+              const update = () => {
+                const completed = stages.flatMap(([, tasks]) => tasks).filter(([id]) => done[id]).length;
+                document.getElementById("npcProgress").textContent = completed + " / " + count + " 项完成";
+              };
+              for (const [index, [title, tasks]] of stages.entries()) {
+                const group = document.createElement("details");
+                group.open = index < 2;
+                const heading = document.createElement("summary");
+                heading.textContent = title;
+                heading.style.cssText = "cursor:pointer;font-weight:700;padding:12px 0";
+                group.append(heading);
+                for (const [id, name, work, check] of tasks) {
+                  const item = document.createElement("div");
+                  item.style.cssText = "padding:10px 0 10px 18px;line-height:1.65;overflow-wrap:anywhere";
+                  const label = document.createElement("label");
+                  const box = document.createElement("input");
+                  box.type = "checkbox";
+                  box.checked = !!done[id];
+                  box.addEventListener("change", () => {
+                    done[id] = box.checked;
+                    try { localStorage.setItem(key, JSON.stringify(done)); } catch {}
+                    update();
+                  });
+                  label.append(box, " " + id + "  " + name);
+                  label.style.fontWeight = "700";
+                  const instructions = document.createElement("p");
+                  instructions.textContent = "动手 · " + work;
+                  const acceptance = document.createElement("p");
+                  acceptance.textContent = "验收 · " + check;
+                  item.append(label, instructions, acceptance);
+                  group.append(item);
+                }
+                host.append(group);
+              }
+              update();
+            })();
+          </script>
           <section class="hero">
             <div>
               <div class="eyebrow">UE × Agent Bridge · 大厂校招能力地图</div>
