@@ -1,11 +1,15 @@
 {
   "schema": "ue-agent-bridge-backup",
   "schemaVersion": 1,
-  "exportedAt": "2026-11-30T10:35:01.279Z",
+  "exportedAt": "2026-12-01T09:44:35.193Z",
   "progress": {},
   "calendarLog": {
     "2026-11-30": {
       "note": "完成3道力扣题；3.1，3.2：导入 Python 模块\n\n\n读取 API Key，初始化 DeepSeek 客户端\n\n\n定义本地跳跃函数\n\n\n注册工具描述\n\n\n定义模型请求函数\n\n\n接收用户输入，组装 messages\n\n\n第一次调用 API，模型选择工具\n\n\nPython 读取 tool_calls，执行本地函数\n\n\n将工具执行结果返回模型\n\n\n第二次调用 API，生成最终答复；然后3.3添加东西",
+      "completed": []
+    },
+    "2026-12-01": {
+      "note": "做了3.4,上午做了2道题,下午学了3.5，总结：添加了会话+简单的记忆库；每次的输入以及结果会放入记忆库中；会话相当于多个窗口；还有日志，记录每次调用api的每一个步骤（“success”or“false”）；流程是：玩家输入->验证->for循环调用API(MAX_TOOL_ROUNDS限制，每次执行一次函数，以便后续若其中有一个请求失败了，其他请求还可以正常执行)->返回结果",
       "completed": []
     }
   }
