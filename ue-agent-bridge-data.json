@@ -1,7 +1,7 @@
 {
   "schema": "ue-agent-bridge-backup",
   "schemaVersion": 1,
-  "exportedAt": "2026-12-01T09:44:35.193Z",
+  "exportedAt": "2026-12-02T12:10:32.901Z",
   "progress": {},
   "calendarLog": {
     "2026-11-30": {
@@ -9,7 +9,11 @@
       "completed": []
     },
     "2026-12-01": {
-      "note": "做了3.4,上午做了2道题,下午学了3.5，总结：添加了会话+简单的记忆库；每次的输入以及结果会放入记忆库中；会话相当于多个窗口；还有日志，记录每次调用api的每一个步骤（“success”or“false”）；流程是：玩家输入->验证->for循环调用API(MAX_TOOL_ROUNDS限制，每次执行一次函数，以便后续若其中有一个请求失败了，其他请求还可以正常执行)->返回结果",
+      "note": "做了3.4,上午做了3道题,下午学了3.5，总结：添加了会话+简单的记忆库；每次的输入以及结果会放入记忆库中；会话相当于多个窗口；还有日志，记录每次调用api的每一个步骤（“success”or“false”）；流程是：玩家输入->验证->for循环调用API(MAX_TOOL_ROUNDS限制，每次执行一次函数，以便后续若其中有一个请求失败了，其他请求还可以正常执行)->返回结果",
+      "completed": []
+    },
+    "2026-12-02": {
+      "note": "今天做了3道力扣题，技术：4.1-负责什么\nFastAPI\t定义 HTTP 接口、处理请求\nUvicorn\t启动服务、监听端口、接收请求\nPython Agent\t理解指令、调用工具、执行任务\n\n它们三个配合起来，就能让其他程序通过 HTTP 使用你的 Agent。\n\nAI 客户端\n    ↓ MCP\nPython MCP Server\n    ↓\nPython Agent / 工具逻辑\n    ↓ HTTP\nUE5\n\n安装fastapi,uvicorm;创建app.py;定义get/health；启动\n\n学习流程：\n浏览器 / 其他程序\n    ↓ HTTP\nUvicorn\n    ↓\nFastAPI\n    ↓\nhealth_check()\n    ↓\nJSON 响应\n\n4.2：\n①Pydantic 规定客户端发送的数据必须符合什么格式。\n②POST /command：它负责接收玩家的游戏指令，并交给 Agent 处理。暂时做到了4.2.3",
       "completed": []
     }
   }
