@@ -1,7 +1,7 @@
 {
   "schema": "ue-agent-bridge-backup",
   "schemaVersion": 1,
-  "exportedAt": "2026-12-02T12:10:32.901Z",
+  "exportedAt": "2026-12-03T10:45:40.088Z",
   "progress": {},
   "calendarLog": {
     "2026-11-30": {
@@ -14,6 +14,10 @@
     },
     "2026-12-02": {
       "note": "今天做了3道力扣题，技术：4.1-负责什么\nFastAPI\t定义 HTTP 接口、处理请求\nUvicorn\t启动服务、监听端口、接收请求\nPython Agent\t理解指令、调用工具、执行任务\n\n它们三个配合起来，就能让其他程序通过 HTTP 使用你的 Agent。\n\nAI 客户端\n    ↓ MCP\nPython MCP Server\n    ↓\nPython Agent / 工具逻辑\n    ↓ HTTP\nUE5\n\n安装fastapi,uvicorm;创建app.py;定义get/health；启动\n\n学习流程：\n浏览器 / 其他程序\n    ↓ HTTP\nUvicorn\n    ↓\nFastAPI\n    ↓\nhealth_check()\n    ↓\nJSON 响应\n\n4.2：\n①Pydantic 规定客户端发送的数据必须符合什么格式。\n②POST /command：它负责接收玩家的游戏指令，并交给 Agent 处理。暂时做到了4.2.3",
+      "completed": []
+    },
+    "2026-12-03": {
+      "note": "做了一道中等算法和困难算法，解开的时候很开心！\n4.2.3在app.app中增加run_turn\n4.2.4：给客户端返回执行的函数\n4.2.5：增加超时处理\n4.2.6：统一错误响应\n顺便温习了一下：\n\n进程：每一个程序打开就有一个进程，每个电脑可以同时运行多个进程\n\n线程：每个进程包括多个线程，进程内部的一条执行路径\n\n协程：协程执行过程中，当遇到需要等待的 await 时，如果等待的操作尚未完成，当前协程就会暂停，并将执行权交还给事件循环。\n当之前等待的操作完成后，事件循环会重新调度被暂停的协程，让它从 await 后面继续执行，直到协程完成。\n\n异步：异步一定包含协程\n事件循环：负责决定接下来执行哪个任务。",
       "completed": []
     }
   }
