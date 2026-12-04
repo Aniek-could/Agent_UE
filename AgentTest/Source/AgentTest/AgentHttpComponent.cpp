@@ -1,0 +1,284 @@
+
+#include "AgentHttpComponent.h"
+
+#include "HttpModule.h"
+#include "Dom/JsonObject.h"
+#include "Interfaces/IHttpRequest.h"
+#include "Interfaces/IHttpResponse.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonWriter.h"
+
+
+// 构造函数
+UAgentHttpComponent::UAgentHttpComponent()
+{
+    PrimaryComponentTick.bCanEverTick = false;
+}
+
+
+// =========================
+// 1. 发送玩家指令
+// =========================
+
+void UAgentHttpComponent::SendCommand(
+    const FString& Text,
+    const FString& SessionId
+)
+{
+    // 检查输入
+    if (Text.TrimStartAndEnd().IsEmpty() ||
+        SessionId.TrimStartAndEnd().IsEmpty())
+    {
+        OnRequestFailed.Broadcast(
+            TEXT("指令或 Session ID 不能为空")
+        );
+        return;
+    }
+
+
+    // 创建 HTTP 请求
+    TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request =
+        FHttpModule::Get().CreateRequest();
+
+
+    // 设置请求地址
+    Request->SetURL(
+        TEXT("http://127.0.0.1:8000/command")
+    );
+
+
+    // 设置请求方式
+    Request->SetVerb(TEXT("POST"));
+
+
+    // 设置请求头
+    Request->SetHeader(
+        TEXT("Content-Type"),
+        TEXT("application/json")
+    );
+
+
+    // =========================
+    // 2. 创建 JSON 请求数据
+    // =========================
+
+    TSharedPtr<FJsonObject> JsonObject =
+        MakeShared<FJsonObject>();
+
+
+    JsonObject->SetStringField(
+        TEXT("text"),
+        Text
+    );
+
+    JsonObject->SetStringField(
+        TEXT("session_id"),
+        SessionId
+    );
+
+
+    // =========================
+    // 3. JSON 序列化
+    // =========================
+
+    FString RequestBody;
+
+    TSharedRef<TJsonWriter<>> Writer =
+        TJsonWriterFactory<>::Create(&RequestBody);
+
+    if (!FJsonSerializer::Serialize(
+        JsonObject.ToSharedRef(),
+        Writer
+    ))
+    {
+        OnRequestFailed.Broadcast(
+            TEXT("JSON 序列化失败")
+        );
+        return;
+    }
+
+
+    // 设置 HTTP 请求内容
+    Request->SetContentAsString(RequestBody);
+
+
+    // =========================
+    // 4. 绑定请求完成回调
+    // =========================
+
+    Request->OnProcessRequestComplete().BindUObject(
+        this,
+        &UAgentHttpComponent::OnRequestCompleted
+    );
+
+
+    // =========================
+    // 5. 启动异步 HTTP 请求
+    // =========================
+
+    if (!Request->ProcessRequest())
+    {
+        OnRequestFailed.Broadcast(
+            TEXT("HTTP 请求启动失败")
+        );
+    }
+}
+
+
+// =========================
+// 6. HTTP 请求完成回调
+// =========================
+
+void UAgentHttpComponent::OnRequestCompleted(
+    FHttpRequestPtr Request,
+    FHttpResponsePtr Response,
+    bool bWasSuccessful
+)
+{
+    // 检查网络请求是否成功
+    if (!bWasSuccessful || !Response.IsValid())
+    {
+        OnRequestFailed.Broadcast(
+            TEXT("无法连接 Python 服务")
+        );
+        return;
+    }
+
+
+    // 获取 HTTP 状态码
+    int32 StatusCode = Response->GetResponseCode();
+
+    // 获取响应内容
+    FString ResponseBody = Response->GetContentAsString();
+
+
+    // 检查 HTTP 状态
+    if (StatusCode < 200 || StatusCode >= 300)
+    {
+        OnRequestFailed.Broadcast(
+            FString::Printf(
+                TEXT("HTTP 请求失败，状态码：%d，响应：%s"),
+                StatusCode,
+                *ResponseBody
+            )
+        );
+        return;
+    }
+
+
+    // =========================
+    // 7. 解析 Python 返回的 JSON
+    // =========================
+
+    TSharedPtr<FJsonObject> ResponseObject;
+
+    TSharedRef<TJsonReader<>> Reader =
+        TJsonReaderFactory<>::Create(ResponseBody);
+
+    if (!FJsonSerializer::Deserialize(
+        Reader,
+        ResponseObject
+    ) || !ResponseObject.IsValid())
+    {
+        OnRequestFailed.Broadcast(
+            TEXT("Python 返回的 JSON 解析失败")
+        );
+        return;
+    }
+
+
+    // =========================
+    // 8. 读取返回字段
+    // =========================
+
+    FString RequestId;
+    FString Status;
+    FString Message;
+
+    ResponseObject->TryGetStringField(
+        TEXT("request_id"),
+        RequestId
+    );
+
+    ResponseObject->TryGetStringField(
+        TEXT("status"),
+        Status
+    );
+
+    ResponseObject->TryGetStringField(
+        TEXT("message"),
+        Message
+    );
+
+
+    UE_LOG(
+        LogTemp,
+        Log,
+        TEXT("Request ID: %s"),
+        *RequestId
+    );
+
+    UE_LOG(
+        LogTemp,
+        Log,
+        TEXT("Agent Status: %s"),
+        *Status
+    );
+
+    UE_LOG(
+        LogTemp,
+        Log,
+        TEXT("Agent Message: %s"),
+        *Message
+    );
+
+
+    // =========================
+    // 9. 读取 actions 数组
+    // =========================
+
+    const TArray<TSharedPtr<FJsonValue>>* Actions = nullptr;
+
+    if (ResponseObject->TryGetArrayField(
+        TEXT("actions"),
+        Actions
+    ) && Actions != nullptr)
+    {
+        for (const TSharedPtr<FJsonValue>& ActionValue : *Actions)
+        {
+            TSharedPtr<FJsonObject> ActionObject =
+                ActionValue->AsObject();
+
+            if (!ActionObject.IsValid())
+            {
+                continue;
+            }
+
+            FString ActionName;
+            FString ActionStatus;
+
+            ActionObject->TryGetStringField(
+                TEXT("action"),
+                ActionName
+            );
+
+            ActionObject->TryGetStringField(
+                TEXT("status"),
+                ActionStatus
+            );
+
+            UE_LOG(
+                LogTemp,
+                Log,
+                TEXT("Action: %s, Status: %s"),
+                *ActionName,
+                *ActionStatus
+            );
+        }
+    }
+
+
+    // 将原始 JSON 通知给蓝图
+    OnResponseReceived.Broadcast(ResponseBody);
+}

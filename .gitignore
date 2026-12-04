@@ -1,0 +1,9 @@
+/.venv/
+/AgentTest/.idea/
+/AgentTest/.vs/
+/AgentTest/Binaries/
+/AgentTest/DerivedDataCache/
+/AgentTest/Intermediate/
+/AgentTest/Saved/
+/AgentTest/*.sln
+__pycache__/
