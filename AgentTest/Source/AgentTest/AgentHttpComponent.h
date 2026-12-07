@@ -7,6 +7,9 @@
 #include "Interfaces/IHttpResponse.h"
 #include "AgentHttpComponent.generated.h"
 
+//Dynamic 表示它支持 UE 的反射系统，可以配合 BlueprintAssignable 让蓝图绑定事件。
+//Multicast 表示可以有多个监听者。比如界面可以显示结果，另一个监听者可以更新调试面板。
+//OneParam 表示广播时会传一个参数。成功事件传 ResponseJson，失败事件传 ErrorMessage。
 
 // HTTP 请求成功事件
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(

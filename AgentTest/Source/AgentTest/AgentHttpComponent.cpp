@@ -25,6 +25,7 @@ void UAgentHttpComponent::SendCommand(
     const FString& Text,
     const FString& SessionId
 )
+
 {
     // 检查输入
     if (Text.TrimStartAndEnd().IsEmpty() ||
@@ -36,7 +37,7 @@ void UAgentHttpComponent::SendCommand(
         return;
     }
 
-
+    //TSharedRef 是 UE 的一种智能指针，表示持有一个一定存在的对象，并和其他持有者共享它的生命周期。
     // 创建 HTTP 请求
     TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request =
         FHttpModule::Get().CreateRequest();
@@ -52,7 +53,7 @@ void UAgentHttpComponent::SendCommand(
     Request->SetVerb(TEXT("POST"));
 
 
-    // 设置请求头
+    // 设置请求头,SetHeader() 声明请求体是什么格式。
     Request->SetHeader(
         TEXT("Content-Type"),
         TEXT("application/json")
@@ -86,7 +87,8 @@ void UAgentHttpComponent::SendCommand(
 
     TSharedRef<TJsonWriter<>> Writer =
         TJsonWriterFactory<>::Create(&RequestBody);
-
+    
+    //尝试把 JsonObject 转成 JSON 字符串，如果转换失败，就进入 if 里面处理错误。
     if (!FJsonSerializer::Serialize(
         JsonObject.ToSharedRef(),
         Writer
