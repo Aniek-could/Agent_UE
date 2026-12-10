@@ -1,7 +1,7 @@
 {
   "schema": "ue-agent-bridge-backup",
   "schemaVersion": 1,
-  "exportedAt": "2026-12-09T11:07:37.286Z",
+  "exportedAt": "2026-12-10T09:55:14.084Z",
   "progress": {},
   "calendarLog": {
     "2026-11-30": {
@@ -34,6 +34,10 @@
     },
     "2026-12-09": {
       "note": "刷了3道题，又理解一下异步，一个线程可以调度多个协程，重新构建了节点，取消了循环，因为异步调用更安全，先完成了playanimation事件",
+      "completed": []
+    },
+    "2026-12-10": {
+      "note": "1.刷了4道题，有一道二分困难没解决\n2.蓝图的jump和move解决完毕，超时问题处理了，文本输出后自动边空等等，可以正常游玩了\n3.后面一个问题：再UE产生的message应当重返给python，最终生成正确的文本回答",
       "completed": []
     }
   }
