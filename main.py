@@ -99,9 +99,16 @@ instructions = """\
 4. 动画仅限待机、走路、跑步、跳跃。用户要求未知动画时，告知允许的动画。
 5. 当用户说“然后”“继续”“再按刚才的方向”等时，结合当前会话的历史理解。
 6. 如果当前指令和当前会话的历史都无法确定所需参数，询问用户。
-7. 按用户要求的顺序执行动作。后一个动作依赖前一个动作的结果时，
-   等收到前一个动作的工具结果，再决定是否调用下一个工具。
-8. 根据实际工具结果回复用户。只有工具返回成功才可报告动作成功。
+7. 玩家用“然后、接着、再”明确指定多个动作，且每个动作的参数已经确定时，
+   在第一次回复中按顺序返回所有工具调用。UE 会依次执行，前一个失败时会跳过后续动作。
+   例如“往前走500cm，然后walk一下”需要返回两个工具调用：
+   第一个是 move_character(direction="forward", distance_cm=500)，
+   第二个是 play_animation(name="走路")。
+
+8. 收到 UE 的工具结果后，逐项核对玩家原始指令。
+   只有返回 success 的动作可以说“已完成”。
+   failed 的动作说明失败原因，skipped 的动作说明已跳过。
+   玩家要求但没有对应工具结果的动作，应明确说“未确认执行”。
 9. 仅使用当前会话提供的历史。
 
 总结：处理完玩家指令后，用一段自然的中文回复。说明本轮调用了哪个函数、
@@ -110,7 +117,9 @@ instructions = """\
 请说“已安排”，并说明正在等待游戏端确认。
 """
 
+#sessions 保存已经结束的对话，pending_turns 保存正在等待 UE 执行的这一轮。
 sessions = {}
+pending_turns = {}
 
 #日志记录，包括回答失败，输入成功……
 #**details 可以接收数量不固定的关键字参数，并将它们收集成一个字典。
@@ -130,12 +139,12 @@ def trace_event(request_id, session_id, step, status, **details):
         print(f"[日志写入失败] {TRACE_PATH}，{exc}", file=sys.stderr)
 
 #客户端请求回答
-def ask_model(client, messages):
+def ask_model(client, messages, *, tool_choice="auto"):
     response = client.chat.completions.create(
         model=MODEL,
         messages=messages,
         tools=tools,
-        tool_choice="auto",
+        tool_choice=tool_choice,
         extra_body={"thinking": {"type": "disabled"}},
     )
 
@@ -514,6 +523,93 @@ def run_turn(client, session_id, user_input, request_id=None):
         raise
 
 
+def plan_command(client, session_id, user_input, request_id):
+    
+    history = sessions.get(session_id, [{"role": "system", "content": instructions}])
+    messages = [*history, {"role": "user", "content": user_input}]
+    reply = ask_model(client, messages)
+    calls = reply.tool_calls or []
+
+    # 普通聊天或需要向玩家追问，第一次调用就结束。
+    if not calls:
+        message = reply.content or "请再说明一下你的指令。"
+        sessions[session_id] = [
+            *messages, {"role": "assistant", "content": message}
+        ]
+        return {"status": "success", "message": message, "actions": []}
+
+    actions = []
+    tool_calls = []
+
+    for call in calls:
+        name = call.function.name
+        try:
+            parameters = json.loads(
+                call.function.arguments, parse_constant=reject_json_constant
+            )
+            validate_tool_arguments(name, parameters)
+        except (TypeError, ValueError) as exc:
+            return {"status": "error", "message": str(exc), "actions": []}
+
+        actions.append({
+            "tool_call_id": call.id,
+            "action": name,
+            "parameters": parameters,
+        })
+        tool_calls.append({
+            "id": call.id,
+            "type": "function",
+            "function": {"name": name, "arguments": call.function.arguments},
+        })
+
+    # 保留模型发出的原始工具调用。第二次请求需要与它逐一对应。
+    messages.append({
+        "role": "assistant",
+        "content": reply.content or "",
+        "tool_calls": tool_calls,
+    })
+    pending_turns[request_id] = {
+        "session_id": session_id,
+        "messages": messages,
+        "actions": actions,
+    }
+
+    return {
+        "status": "success",
+        "message": "正在执行动作……",
+        "actions": actions,
+    }
+
+
+def finish_command(client, session_id, request_id, results):
+    turn = pending_turns.get(request_id)
+    if turn is None or turn["session_id"] != session_id:
+        raise ValueError("找不到对应的待完成请求。")
+
+    #第一行看安排了哪些动作，第二行看每个动作做得怎么样。
+    expected_ids = [action["tool_call_id"] for action in turn["actions"]]
+    result_by_id = {result["tool_call_id"]: result for result in results}
+
+    if len(results) != len(expected_ids) or set(result_by_id) != set(expected_ids):
+        raise ValueError("回传结果必须与原动作逐一对应。")
+
+    messages = list(turn["messages"])
+    for call_id in expected_ids:
+        messages.append({
+            "role": "tool",
+            "tool_call_id": call_id,
+            "content": json.dumps(result_by_id[call_id], ensure_ascii=False),
+        })
+
+    reply = ask_model(client, messages, tool_choice="none")
+    if not reply.content:
+        raise RuntimeError("模型未生成最终回复。")
+
+    sessions[session_id] = [
+        *messages, {"role": "assistant", "content": reply.content}
+    ]
+    del pending_turns[request_id]
+    return reply.content
 
 def main():
     api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()

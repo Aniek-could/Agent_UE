@@ -26,6 +26,27 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
 	ErrorMessage
 );
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(
+	FAgentFinalReplyReceived,
+	const FString&,
+	Message
+);
+
+USTRUCT(BlueprintType)
+struct FAgentToolResult
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Agent")
+	FString ToolCallId;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Agent")
+	FString Status;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Agent")
+	FString Message;
+};
+
 
 UCLASS(ClassGroup=(Custom), meta=(BlueprintSpawnableComponent))
 class AGENTTEST_API UAgentHttpComponent : public UActorComponent
@@ -50,8 +71,23 @@ public:
 	// 请求失败时通知蓝图
 	UPROPERTY(BlueprintAssignable, Category="Agent")
 	FAgentRequestFailed OnRequestFailed;
+	
+	UPROPERTY(BlueprintAssignable, Category = "Agent")
+	FAgentFinalReplyReceived OnFinalReplyReceived;
 
-
+	UFUNCTION(BlueprintCallable, Category="Agent")
+	void SendActionResult(
+		const FString& RequestId,
+		const FString& SessionId,
+		const TArray<FAgentToolResult>& Results
+	);
+	
+	void OnActionResultCompleted(
+	FHttpRequestPtr Request,
+	FHttpResponsePtr Response,
+	bool bWasSuccessful
+	);
+	
 protected:
 
 	// HTTP 请求完成回调

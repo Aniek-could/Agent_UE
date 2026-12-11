@@ -132,6 +132,99 @@ void UAgentHttpComponent::SendCommand(
 // 6. HTTP 请求完成回调
 // =========================
 
+void UAgentHttpComponent::SendActionResult(const FString& RequestId, const FString& SessionId,
+    const TArray<FAgentToolResult>& Results)
+{
+    TSharedRef<FJsonObject> Body = MakeShared<FJsonObject>();
+    Body->SetStringField(TEXT("request_id"), RequestId);
+    Body->SetStringField(TEXT("session_id"), SessionId);
+
+    TArray<TSharedPtr<FJsonValue>> Items;
+    for (const FAgentToolResult& Result : Results)
+    {
+        TSharedRef<FJsonObject> Item = MakeShared<FJsonObject>();
+        Item->SetStringField(TEXT("tool_call_id"), Result.ToolCallId);
+        Item->SetStringField(TEXT("status"), Result.Status);
+        Item->SetStringField(TEXT("message"), Result.Message);
+        Items.Add(MakeShared<FJsonValueObject>(Item));
+    }
+    Body->SetArrayField(TEXT("results"), Items);
+    
+    // 1. 把刚才组装好的 Body 转成可以通过 HTTP 发送的 JSON 字符串
+    FString RequestBody;
+    TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&RequestBody);
+
+    if (!FJsonSerializer::Serialize(Body, Writer))
+    {
+        OnRequestFailed.Broadcast(TEXT("动作结果 JSON 序列化失败"));
+        return;
+    }
+
+    // 2. 创建请求，指定 Python 接口
+    auto Request = FHttpModule::Get().CreateRequest();
+    Request->SetURL(TEXT("http://127.0.0.1:8000/action_result"));
+    Request->SetVerb(TEXT("POST"));
+    Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
+    Request->SetContentAsString(RequestBody);
+
+    // 3. 告诉 UE：这个请求结束时，调用下面这个 C++ 函数
+    Request->OnProcessRequestComplete().BindUObject(
+        this,
+        &UAgentHttpComponent::OnActionResultCompleted
+    );
+
+    // 4. 真正发出去
+    if (!Request->ProcessRequest())
+    {
+        OnRequestFailed.Broadcast(TEXT("动作结果请求未能启动"));
+    }
+}
+
+void UAgentHttpComponent::OnActionResultCompleted(
+    FHttpRequestPtr Request,
+    FHttpResponsePtr Response,
+    bool bWasSuccessful
+)
+{
+    if (!bWasSuccessful || !Response.IsValid())
+    {
+        OnRequestFailed.Broadcast(TEXT("动作已结束，但未收到 Python 的最终回复"));
+        return;
+    }
+
+    const int32 StatusCode = Response->GetResponseCode();
+    const FString ResponseBody = Response->GetContentAsString();
+
+    if (StatusCode < 200 || StatusCode >= 300)
+    {
+        OnRequestFailed.Broadcast(FString::Printf(
+            TEXT("提交动作结果失败（HTTP %d）：%s"),
+            StatusCode, *ResponseBody
+        ));
+        return;
+    }
+
+    TSharedPtr<FJsonObject> ResponseObject;
+    auto Reader = TJsonReaderFactory<>::Create(ResponseBody);
+
+    if (!FJsonSerializer::Deserialize(Reader, ResponseObject) ||
+        !ResponseObject.IsValid())
+    {
+        OnRequestFailed.Broadcast(TEXT("Python 返回的最终回复不是有效的 JSON"));
+        return;
+    }
+
+    FString FinalMessage;
+    if (!ResponseObject->TryGetStringField(TEXT("message"), FinalMessage))
+    {
+        OnRequestFailed.Broadcast(TEXT("Python 的最终回复缺少 message 字段"));
+        return;
+    }
+
+    // 玩家蓝图绑定的事件，会在这一行被触发
+    OnFinalReplyReceived.Broadcast(FinalMessage);
+}
+
 void UAgentHttpComponent::OnRequestCompleted(
     FHttpRequestPtr Request,
     FHttpResponsePtr Response,

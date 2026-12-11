@@ -9,12 +9,14 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.encoders import jsonable_encoder
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, ConfigDict
 from openai import OpenAI
 from openai import APITimeoutError, APIConnectionError
 
-from main import run_turn, BASE_URL
+from main import run_turn, BASE_URL,plan_command,finish_command
+
+from typing import Literal
 
 api_key = os.getenv("DEEPSEEK_API_KEY", "").strip()
 
@@ -74,6 +76,17 @@ class CommandRequest(BaseModel):
         min_length=1,
         max_length=128
     )
+
+#定义 UE 回传的数据
+class ActionResult(BaseModel):
+    tool_call_id: str
+    status: Literal["success", "failed", "skipped"]
+    message: str
+
+class ActionResultRequest(BaseModel):
+    request_id: str
+    session_id: str
+    results: list[ActionResult]
 
 
 def make_error_response(
@@ -206,7 +219,7 @@ def receive_command(
     # 让异常处理器也能取得 session_id
     http_request.state.session_id = session_id
 
-    result = run_turn(
+    result = plan_command(
         client,
         session_id,
         user_input,
@@ -219,4 +232,24 @@ def receive_command(
         "status": result["status"],
         "message": result["message"],
         "actions": result["actions"]
+    }
+
+@app.post("/action_result")
+def receive_action_result(request: ActionResultRequest):
+    try:
+        message = finish_command(
+            client,
+            request.session_id,
+            request.request_id,
+            [item.model_dump() for item in request.results],
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    return {
+        "request_id": request.request_id,
+        "session_id": request.session_id,
+        "status": "success",
+        "message": message,
+        "actions": [],
     }
